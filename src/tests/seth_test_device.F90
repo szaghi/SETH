@@ -2,14 +2,15 @@
 program seth_test_device
 !< SETH test: every kernel executed on the device (OpenACC or OpenMP offload) agrees with the same kernel on the host.
 !<
-!< Each of the 64 cases runs one kernel inside `!$acc parallel loop` over N deterministic stencils (smooth cubics,
+!< Each of the 74 cases runs one kernel inside `!$acc parallel loop` over N deterministic stencils (smooth cubics,
 !< jumps, an integer LCG), then the same loop on the host, and compares: states within 1e-13 of the stencil's
 !< magnitude, weights ratios within 1e-9 (the device and the host compile the kernel separately and may contract
 !< multiply-adds differently; the tolerances are those of seth_test_golden, for the same reasons). One case calls
 !< seth_weno_descaling on the device. Built without OpenACC the directives are ignored and both loops run on the host
 !< (the comparison is then trivial); built with tests-nvf-oac it is the device test. Run it on an idle GPU
 !< (CUDA_VISIBLE_DEVICES). Generated case by case: one block per kernel, the same body. The positivity limiter
-!< (seth_positivity_euler, nv = 3 and 5) is checked after them on random cell pairs (limiter_case).
+!< (seth_positivity_euler, nv = 3 and 5) is checked after them on random cell pairs (limiter_case), then the `_sym`
+!< WENO-JS kernels' mirror symmetry on the device, bit for bit (mirror_case, issue #8).
 !< Every device loop has an OpenMP twin, `!$omp target teams distribute parallel do` with the same data clauses (map
 !< to/from for copyin/copyout), for the OpenMP-offload builds (tests-amd-omp: amdflang, AMD GPUs; issue #7, E1); an
 !< OpenACC build ignores it, as an OpenMP build ignores the `!$acc` line. The OpenMP build first runs one target region
@@ -23,8 +24,8 @@ use seth_test_parameters, only : EPS_ZT, POS_RANGE_EXP, POSITIVITY_FLOOR, TOL_DE
                                  TOL_DEVICE_WR
 implicit none
 integer(I4P), parameter :: N = 4096_I4P
-integer(I4P), parameter :: NK = 64_I4P
-character(26), parameter :: NAMES(NK) = [ &
+integer(I4P), parameter :: NK = 74_I4P
+character(27), parameter :: NAMES(NK) = [character(27) :: &
    'seth_weno1_js             ', &
    'seth_weno1_js_wr          ', &
    'seth_weno1_js_interp      ', &
@@ -88,7 +89,17 @@ character(26), parameter :: NAMES(NK) = [ &
    'seth_teno5_dr_stored      ', &
    'seth_teno5_thinc_stored   ', &
    'seth_teno5_rbf_dr_stored  ', &
-   'seth_weno6_point+jumps    ']
+   'seth_weno6_point+jumps    ', &
+   'seth_weno1_js_wr_sym      ', &
+   'seth_weno3_js_wr_sym      ', &
+   'seth_weno5_js_wr_sym      ', &
+   'seth_weno7_js_wr_sym      ', &
+   'seth_weno9_js_wr_sym      ', &
+   'seth_weno1_js_interp_wr_sym', &
+   'seth_weno3_js_interp_wr_sym', &
+   'seth_weno5_js_interp_wr_sym', &
+   'seth_weno7_js_interp_wr_sym', &
+   'seth_weno9_js_interp_wr_sym']
 real(R_P)               :: v(-5:6,N), w(-5:6,N), rp(N), rm(N), wrp(N), wrm(N), hp(N), hm(N), hwp(N), hwm(N)
 real(R_P)               :: mag, ds, dw, worst_s, worst_w
 integer(I4P)            :: k, i, nbit, nfail
@@ -1264,6 +1275,166 @@ do k=1, NK
          enddo
       enddo
       endblock
+   case(65) ! seth_weno1_js_wr_sym
+      block
+      real(R_P) :: a(0:1), b(0:1)
+      !$acc parallel loop gang vector copyin(v, w) copyout(rp, rm, wrp, wrm) private(a, b)
+      !$omp target teams distribute parallel do map(to:v, w) map(from:rp, rm, wrp, wrm) private(a, b)
+      do i=1, N
+         a = v(0:1,i) ; b = w(0:1,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno1_js_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      hp = rp ; hm = rm ; hwp = wrp ; hwm = wrm
+
+      do i=1, N
+         a = v(0:1,i) ; b = w(0:1,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno1_js_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      endblock
+   case(66) ! seth_weno3_js_wr_sym
+      block
+      real(R_P) :: a(-1:2), b(-1:2)
+      !$acc parallel loop gang vector copyin(v, w) copyout(rp, rm, wrp, wrm) private(a, b)
+      !$omp target teams distribute parallel do map(to:v, w) map(from:rp, rm, wrp, wrm) private(a, b)
+      do i=1, N
+         a = v(-1:2,i) ; b = w(-1:2,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno3_js_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      hp = rp ; hm = rm ; hwp = wrp ; hwm = wrm
+
+      do i=1, N
+         a = v(-1:2,i) ; b = w(-1:2,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno3_js_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      endblock
+   case(67) ! seth_weno5_js_wr_sym
+      block
+      real(R_P) :: a(-2:3), b(-2:3)
+      !$acc parallel loop gang vector copyin(v, w) copyout(rp, rm, wrp, wrm) private(a, b)
+      !$omp target teams distribute parallel do map(to:v, w) map(from:rp, rm, wrp, wrm) private(a, b)
+      do i=1, N
+         a = v(-2:3,i) ; b = w(-2:3,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno5_js_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      hp = rp ; hm = rm ; hwp = wrp ; hwm = wrm
+
+      do i=1, N
+         a = v(-2:3,i) ; b = w(-2:3,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno5_js_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      endblock
+   case(68) ! seth_weno7_js_wr_sym
+      block
+      real(R_P) :: a(-3:4), b(-3:4)
+      !$acc parallel loop gang vector copyin(v, w) copyout(rp, rm, wrp, wrm) private(a, b)
+      !$omp target teams distribute parallel do map(to:v, w) map(from:rp, rm, wrp, wrm) private(a, b)
+      do i=1, N
+         a = v(-3:4,i) ; b = w(-3:4,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno7_js_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      hp = rp ; hm = rm ; hwp = wrp ; hwm = wrm
+
+      do i=1, N
+         a = v(-3:4,i) ; b = w(-3:4,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno7_js_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      endblock
+   case(69) ! seth_weno9_js_wr_sym
+      block
+      real(R_P) :: a(-4:5), b(-4:5)
+      !$acc parallel loop gang vector copyin(v, w) copyout(rp, rm, wrp, wrm) private(a, b)
+      !$omp target teams distribute parallel do map(to:v, w) map(from:rp, rm, wrp, wrm) private(a, b)
+      do i=1, N
+         a = v(-4:5,i) ; b = w(-4:5,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno9_js_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      hp = rp ; hm = rm ; hwp = wrp ; hwm = wrm
+
+      do i=1, N
+         a = v(-4:5,i) ; b = w(-4:5,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno9_js_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      endblock
+   case(70) ! seth_weno1_js_interp_wr_sym
+      block
+      real(R_P) :: a(0:1), b(0:1)
+      !$acc parallel loop gang vector copyin(v, w) copyout(rp, rm, wrp, wrm) private(a, b)
+      !$omp target teams distribute parallel do map(to:v, w) map(from:rp, rm, wrp, wrm) private(a, b)
+      do i=1, N
+         a = v(0:1,i) ; b = w(0:1,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno1_js_interp_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      hp = rp ; hm = rm ; hwp = wrp ; hwm = wrm
+
+      do i=1, N
+         a = v(0:1,i) ; b = w(0:1,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno1_js_interp_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      endblock
+   case(71) ! seth_weno3_js_interp_wr_sym
+      block
+      real(R_P) :: a(-1:2), b(-1:2)
+      !$acc parallel loop gang vector copyin(v, w) copyout(rp, rm, wrp, wrm) private(a, b)
+      !$omp target teams distribute parallel do map(to:v, w) map(from:rp, rm, wrp, wrm) private(a, b)
+      do i=1, N
+         a = v(-1:2,i) ; b = w(-1:2,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno3_js_interp_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      hp = rp ; hm = rm ; hwp = wrp ; hwm = wrm
+
+      do i=1, N
+         a = v(-1:2,i) ; b = w(-1:2,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno3_js_interp_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      endblock
+   case(72) ! seth_weno5_js_interp_wr_sym
+      block
+      real(R_P) :: a(-2:3), b(-2:3)
+      !$acc parallel loop gang vector copyin(v, w) copyout(rp, rm, wrp, wrm) private(a, b)
+      !$omp target teams distribute parallel do map(to:v, w) map(from:rp, rm, wrp, wrm) private(a, b)
+      do i=1, N
+         a = v(-2:3,i) ; b = w(-2:3,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno5_js_interp_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      hp = rp ; hm = rm ; hwp = wrp ; hwm = wrm
+
+      do i=1, N
+         a = v(-2:3,i) ; b = w(-2:3,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno5_js_interp_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      endblock
+   case(73) ! seth_weno7_js_interp_wr_sym
+      block
+      real(R_P) :: a(-3:4), b(-3:4)
+      !$acc parallel loop gang vector copyin(v, w) copyout(rp, rm, wrp, wrm) private(a, b)
+      !$omp target teams distribute parallel do map(to:v, w) map(from:rp, rm, wrp, wrm) private(a, b)
+      do i=1, N
+         a = v(-3:4,i) ; b = w(-3:4,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno7_js_interp_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      hp = rp ; hm = rm ; hwp = wrp ; hwm = wrm
+
+      do i=1, N
+         a = v(-3:4,i) ; b = w(-3:4,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno7_js_interp_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      endblock
+   case(74) ! seth_weno9_js_interp_wr_sym
+      block
+      real(R_P) :: a(-4:5), b(-4:5)
+      !$acc parallel loop gang vector copyin(v, w) copyout(rp, rm, wrp, wrm) private(a, b)
+      !$omp target teams distribute parallel do map(to:v, w) map(from:rp, rm, wrp, wrm) private(a, b)
+      do i=1, N
+         a = v(-4:5,i) ; b = w(-4:5,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno9_js_interp_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      hp = rp ; hm = rm ; hwp = wrp ; hwm = wrm
+
+      do i=1, N
+         a = v(-4:5,i) ; b = w(-4:5,i) ; wrp(i) = -1._R_P ; wrm(i) = -1._R_P
+         call seth_weno9_js_interp_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+      enddo
+      endblock
    endselect
    nbit = 0 ; nfail = 0 ; worst_s = 0._R_P ; worst_w = 0._R_P
    do i=1, N
@@ -1274,16 +1445,62 @@ do k=1, NK
       worst_s = max(worst_s, ds) ; worst_w = max(worst_w, dw)
       if (.not.(ds <= TOL_DEVICE_STATE .and. dw <= TOL_DEVICE_WR)) nfail = nfail + 1
    enddo
-   print '(A26,A,I5,A,I5,A,ES9.2,A,ES9.2)', NAMES(k), ': bitwise ', nbit, '/', N, ', worst state ', worst_s, &
+   print '(A27,A,I5,A,I5,A,ES9.2,A,ES9.2)', NAMES(k), ': bitwise ', nbit, '/', N, ', worst state ', worst_s, &
          ', worst wr ', worst_w
    if (nfail > 0) passed = .false.
 enddo
 call limiter_case(3_I4P)
 call limiter_case(5_I4P)
+do k=1, 10
+   call mirror_case(k)
+enddo
 if (.not.passed) error stop 'device results differ from the host beyond round-off'
 print '(A)', 'seth_test_device: ok'
 
 contains
+   subroutine mirror_case(kk)
+   !< The `_sym` WENO-JS kernel kk (1-5: reconstructions WENO-1..9, 6-10: interpolations) on the device, on each
+   !< stencil pair and on its mirror image (vp' = mirror(vm), vm' = mirror(vp)): the image's states and weights ratios
+   !< must be the face's swapped ones bit for bit (issue #8), as on the host (seth_test_mirror).
+   integer(I4P), intent(in) :: kk
+   real(R_P)                :: a(-4:5), b(-4:5), c(-4:5), d(-4:5)
+   real(R_P)                :: ip(N), im(N), iwp(N), iwm(N)
+   integer(I4P)             :: m, nmis
+   !$acc parallel loop gang vector copyin(v, w) copyout(rp, rm, wrp, wrm, ip, im, iwp, iwm) private(a, b, c, d, m)
+   !$omp target teams distribute parallel do map(to:v, w) map(from:rp, rm, wrp, wrm, ip, im, iwp, iwm) private(a, b, c, d, m)
+   do i=1, N
+      a = v(-4:5,i) ; b = w(-4:5,i)
+      do m=-4, 5
+         c(m) = w(1-m,i) ; d(m) = v(1-m,i)
+      enddo
+      select case(kk)
+      case(1)  ; call seth_weno1_js_wr_sym(a(0:1), b(0:1), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+                 call seth_weno1_js_wr_sym(c(0:1), d(0:1), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
+      case(2)  ; call seth_weno3_js_wr_sym(a(-1:2), b(-1:2), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+                 call seth_weno3_js_wr_sym(c(-1:2), d(-1:2), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
+      case(3)  ; call seth_weno5_js_wr_sym(a(-2:3), b(-2:3), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+                 call seth_weno5_js_wr_sym(c(-2:3), d(-2:3), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
+      case(4)  ; call seth_weno7_js_wr_sym(a(-3:4), b(-3:4), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+                 call seth_weno7_js_wr_sym(c(-3:4), d(-3:4), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
+      case(5)  ; call seth_weno9_js_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+                 call seth_weno9_js_wr_sym(c, d, SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
+      case(6)  ; call seth_weno1_js_interp_wr_sym(a(0:1), b(0:1), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+                 call seth_weno1_js_interp_wr_sym(c(0:1), d(0:1), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
+      case(7)  ; call seth_weno3_js_interp_wr_sym(a(-1:2), b(-1:2), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+                 call seth_weno3_js_interp_wr_sym(c(-1:2), d(-1:2), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
+      case(8)  ; call seth_weno5_js_interp_wr_sym(a(-2:3), b(-2:3), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+                 call seth_weno5_js_interp_wr_sym(c(-2:3), d(-2:3), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
+      case(9)  ; call seth_weno7_js_interp_wr_sym(a(-3:4), b(-3:4), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+                 call seth_weno7_js_interp_wr_sym(c(-3:4), d(-3:4), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
+      case(10) ; call seth_weno9_js_interp_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
+                 call seth_weno9_js_interp_wr_sym(c, d, SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
+      endselect
+   enddo
+   nmis = count(rp /= im .or. rm /= ip .or. wrp /= iwm .or. wrm /= iwp)
+   print '(A,I2,A,I5,A,I5)', 'mirror on the device, _sym kernel ', kk, ': mismatches ', nmis, ' of ', N
+   if (nmis > 0) passed = .false.
+   endsubroutine mirror_case
+
    subroutine limiter_case(nv)
    !< seth_positivity_euler on the device against the host: NL deterministic cell pairs (an integer LCG: rho and p
    !< log-uniform in [1e-8, 1], velocities in [-10, 10]), Lax-Friedrichs low-order flux at CFL 1/2, a perturbed
