@@ -61,7 +61,8 @@ mirrored and evaluate both states with the left state's tables and order: the im
 ratios **bit for bit** (`seth_test_mirror`, [C2](/verification/contracts/properties#mirror-symmetry-bit-for-bit)). This
 holds for $r_\mu = 1$ and for any $r_\mu$ that is itself equal at the face and at its image.
 
-Same scheme, same order, same cost; their results differ from the plain kernels' by round-off on the right state, and,
+Same scheme, same order, the same operations, and the same cost within noise (one CPU core, gfortran -O3,
+`_interp_wr`: 15.7/15.7, 36.0/34.9, 58.1/57.3 ns per face, plain/`_sym`, WENO-5/7/9); their results differ from the plain kernels' by round-off on the right state, and,
 once a compiler contracts multiply-adds (gfortran `-O3 -march=native`), on the left state too: they have their own
 golden lines ([C4](/verification/contracts/golden)).
 
