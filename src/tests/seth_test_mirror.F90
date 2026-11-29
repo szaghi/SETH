@@ -10,10 +10,10 @@ program seth_test_mirror
 !< amplitudes (seth_test_parameters' MIRROR_AMPS: 1, 1e-3, 1e-6, 1e-9 in R8P; 1, 1e-2, 1e-4, 1e-6 in R4P), NPER stencils
 !< each: 10^6 stencils per kernel.
 !<
-!< Kernels: `checked` must give no mismatch (the WENO-Z and TENO controls, whose body packs the right state mirrored
-!< since they were written); `reported` print their counts and do not fail (the default WENO-JS kernels, which keep
-!< ADAM's evaluation order, D1 = A of issue #8: measured 25-64 % of the ratios differing at WENO-3, about 100 % at
-!< WENO-5/7/9).
+!< Kernels: `checked` must give no mismatch (the `_sym` WENO-JS kernels of issue #8, and the WENO-Z and TENO controls,
+!< whose body packs the right state mirrored since they were written); `reported` print their counts and do not fail
+!< (the default WENO-JS kernels, which keep ADAM's evaluation order, D1 = A of issue #8: measured up to 75 % of the
+!< ratios differing at WENO-3, about 100 % at WENO-5/7/9).
 use seth
 use seth_test_parameters, only : MIRROR_AMPS
 use seth_test_rng,     only : seed_rng
@@ -23,11 +23,13 @@ integer(I4P), parameter :: NPER = 250000_I4P !< Stencils per amplitude.
 integer(I4P), parameter :: NAMP = 4_I4P      !< Amplitudes.
 real(R_P),    parameter :: AMPS(NAMP) = MIRROR_AMPS
 integer(I4P), parameter :: NREP = 10_I4P     !< Reported kernels.
-integer(I4P), parameter :: NCHK = 4_I4P      !< Checked kernels.
+integer(I4P), parameter :: NCHK = 14_I4P     !< Checked kernels.
 character(16), parameter :: REPORTED(NREP) = [character(16) :: &
    'weno1_js', 'weno3_js', 'weno5_js', 'weno7_js', 'weno9_js', &
    'weno1_js_interp', 'weno3_js_interp', 'weno5_js_interp', 'weno7_js_interp', 'weno9_js_interp']
-character(16), parameter :: CHECKED(NCHK) = [character(16) :: 'wenoz5', 'wenoz5_interp', 'teno5', 'teno5_interp']
+character(20), parameter :: CHECKED(NCHK) = [character(20) :: 'wenoz5', 'wenoz5_interp', 'teno5', 'teno5_interp', &
+   'weno1_js_sym', 'weno3_js_sym', 'weno5_js_sym', 'weno7_js_sym', 'weno9_js_sym', &
+   'weno1_js_int_sym', 'weno3_js_int_sym', 'weno5_js_int_sym', 'weno7_js_int_sym', 'weno9_js_int_sym']
 real(R_P), allocatable  :: vp(:,:), vm(:,:)
 integer(I4P)            :: k, nfail
 

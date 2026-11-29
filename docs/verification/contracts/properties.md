@@ -17,7 +17,7 @@ it).
 | Exactness | polynomials of degree below the narrowest candidate are reproduced whatever the weights (cell averages for reconstructions, point values for interpolations) | 64 ε of the data |
 | Constants | a constant stencil returns the constant | 16 ε |
 | Translation | $R(v + c) = R(v) + c$ (the indicators are blind to constants) | $10^{-11}(\vert c\vert  + \max\vert v\vert )$ |
-| Mirror | $v_m(m) = v_p(1-m)$ gives $r_m = r_p$ | bitwise for WENO-Z and TENO; $10^{-11}$ for WENO-JS (mirrored tables summed in another order) |
+| Mirror | $v_m(m) = v_p(1-m)$ gives $r_m = r_p$ | bitwise for WENO-Z, TENO and the `_sym` WENO-JS kernels; $10^{-11}$ for the plain WENO-JS (mirrored tables summed in another order) |
 | Power-of-2 scaling | $R(2^k v) = 2^k R(v)$ | bitwise for WENO-Z, TENO and scale-invariant WENO-JS; plain WENO-JS is asserted **not** scale invariant (its absolute ε) |
 | Robustness | the zero stencil, and magnitudes from $10^{-200}$ to each scheme's limit, give finite states within the data's range ($10^{140}$; plain WENO-JS $10^{30}$, as $(\varepsilon + IS)^{w}$ overflows near $10^{38}$–$10^{77}$) | debug builds trap overflow, invalid, zero divide |
 | ENO | a unit step at every cell boundary of the stencil, both orientations, stays in $[0, 1]$ | $10^{-6}$ (WENO-JS, WENO-Z: the crossing candidates keep weights of $O(\varepsilon^{w})$); $10^{-12}$ (TENO: they are cut) |
@@ -41,14 +41,17 @@ amplitude $a = 1, 10^{-3}, 10^{-6}, 10^{-9}$. gfortran 16.2, `-O3` (the `tests-g
 
 | Kernels | Ratios that differ | Largest relative difference (ratio) | States that differ |
 |---|---|---|---|
+| `_sym` WENO-JS 1-9, reconstructions and interpolations (checked) | 0 | 0 | 0 |
 | WENO-Z5, TENO5 and their interpolations (checked) | 0 | 0 | 0 |
 | WENO-JS 1 (reported) | 0 | 0 | 0 |
 | WENO-JS 3 (reported) | 0 % ($a = 10^{-9}$, the indicators below ε) to 75 % | $1.1\times10^{-10}$ | up to 38 % |
 | WENO-JS 5, 7, 9 (reported) | 99.98 % to 100 % | $5.9\times10^{-9}$, $1.1\times10^{-8}$, $1.3\times10^{-8}$ | 73 % to 100 % |
 
-In R4P (`tests-gnu-r4`) the controls stay at 0; the default WENO-5's ratios differ by up to 0.99 relative and its
+In R4P (`tests-gnu-r4`) the `_sym` kernels and the controls stay at 0; the default WENO-5's ratios differ by up to 0.99 relative and its
 states by $5\times10^{-5}$: the indicators' quadratic form cancels in single precision.
 
 The default WENO-JS kernels evaluate the right state on its own row of tables in ADAM's order, so the image's
-candidates are summed in the reverse order; they stay so, as ADAM's results depend on them (issue #8, D1 = A).
+candidates are summed in the reverse order; they stay so, as ADAM's results depend on them (issue #8, D1 = A). Their
+`_sym` twins ([WENO-JS](/reference/weno-js#mirror-symmetric-kernels)) evaluate the right state as the left one on the
+mirrored values.
 

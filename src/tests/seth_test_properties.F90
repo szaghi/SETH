@@ -11,9 +11,9 @@ program seth_test_properties
 !< 3. Translation: R(v + c) = R(v) + c, to 1e-11 (|c| + max|v|): the indicators are blind to constants, but the
 !<    nonlinear weights amplify the round-off of an indicator by about wexp/(eps + IS) (WENO-JS: up to 1e-13 seen);
 !<    an indicator that is not blind to constants errs by O(1)*c, which this bound still catches.
-!< 4. Mirror: with vm(m) = vp(1-m) the right state equals the left one: bitwise for WENO-Z and TENO (the same arithmetic
-!<    on the mirrored data), to 1e-11 max|v| for WENO-JS (its two biases use mirrored tables, summed in another order,
-!<    the difference amplified by the weights as in 3).
+!< 4. Mirror: with vm(m) = vp(1-m) the right state equals the left one: bitwise for WENO-Z, TENO and the `_sym` WENO-JS
+!<    kernels (the same arithmetic on the mirrored data), to 1e-11 max|v| for the plain WENO-JS (its two biases use
+!<    mirrored tables, summed in another order, the difference amplified by the weights as in 3).
 !< 5. Power-of-2 scaling: R(2^k v) = 2^k R(v) bitwise for WENO-Z and TENO (eps = 1e-40 is below one ulp of the
 !<    indicators of O(1) data) and for WENO-JS with the scale-invariant descaler (rmu = seth_weno_descaling(sigma=1));
 !<    plain WENO-JS (absolute eps = 1e-6) is not scale invariant, and the test also asserts that it is not, on data of
@@ -33,7 +33,8 @@ program seth_test_properties
 !< kernels, rbf_dx at its default 0.01, so s = 0.03 is fixed while the data scale) included. The RBF rows scale with
 !< the data (P + s^2 C, s a length), so 5 holds bitwise; their dependence on the length unit is E5 (seth_vv_nonpoly).
 use seth
-use seth_test_parameters, only : AI_STEP_TOL, ROBUST_EXP_MAX, ROBUST_EXP_MAX_JS, ROBUST_EXP_MIN, SMALL_STEP, &
+use seth_test_parameters, only : AI_STEP_TOL, AI_STEP_TOL_SYM, &
+                                 ROBUST_EXP_MAX, ROBUST_EXP_MAX_JS, ROBUST_EXP_MIN, SMALL_STEP, &
                                  TOL_PROPERTIES, NP_GUARD_SCALE, BIG_JUMP
 use seth_test_rng, only : seed_rng
 use seth_test_schemes
@@ -87,7 +88,7 @@ do id=1, NALL
          wm(m) = vp(1-m)
       enddo
       call reconstruct(id, vp, wm, rp, rm)
-      if (fam == FAM_Z .or. fam == FAM_TENO) then
+      if (fam == FAM_Z .or. fam == FAM_TENO .or. index(SCHEMES(id)%name, '_sym') > 0) then
          if (rp /= rm) call fail('mirror (bitwise)', rp, rm)
       else
          if (abs(rp - rm) > TOL_PROPERTIES*vmax) call fail('mirror', rp, rm)
@@ -185,7 +186,8 @@ do id=1, NALL
       if (c > 1.e-5_R_P) call fail('affine-invariant JS (mean subtracted): overshoot on a small step on an offset', c, x)
       ! the descaler alone rests on the round-off of the expanded indicators: WENO-5 1.6e-6 (gfortran), 3.1e-4
       ! (nvfortran, fused multiply-adds); asserted below 1e-3, the mean-subtracted form above to 1e-5
-      if (s == 3 .and. x > AI_STEP_TOL) call fail('affine-invariant WENO-5: overshoot on a small step on an offset', x, c)
+      if (s == 3 .and. x > merge(AI_STEP_TOL_SYM, AI_STEP_TOL, index(SCHEMES(id)%name, '_sym') > 0)) &
+         call fail('affine-invariant WENO-5: overshoot on a small step on an offset', x, c)
       if (worst < 1.e-2_R_P) call fail('mean-|v| descaler unexpectedly ENO on a small step on an offset', x, worst)
    endif
    ! plain WENO-JS and the adaptive cutoffs with rmu = 1 (the papers' forms) are not scale invariant: data of magnitude

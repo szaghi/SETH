@@ -6,6 +6,11 @@
    ! the values reconstructed with a left bias, vm those reconstructed with a right bias, both unshifted. Internally the
    ! two are packed as ADAM's rows (row 2 = vp, row 1 = vm shifted one cell) and every operation follows ADAM's host
    ! routines in the same order, so the result is ADAM's.
+   !
+   ! With SETH_MIRROR defined (the _sym kernels, issue #8), row 1 holds vm mirrored, v(1,m) = vm(1-m), and both rows
+   ! read row 2 of the tables: the right state is the left state's arithmetic on the mirrored values, so a stencil and
+   ! its mirror image give the swapped states and weights ratios bit for bit. ADAM's order (the default) sums the
+   ! image's candidates in the reverse order: its ratios differ from the image's by up to 1e-8 relative.
    real(R_P), intent(in)  :: vp(1-S:S) !< Values reconstructed with a left bias (cells 1-S..S-1 used).
    real(R_P), intent(in)  :: vm(1-S:S) !< Values reconstructed with a right bias (cells 2-S..S used).
    real(R_P), intent(in)  :: eps       !< Regulariser of the smoothness indicators.
@@ -33,16 +38,25 @@
    !$acc routine seq
    !$omp declare target
 
+#ifdef SETH_MIRROR
+#define SETH_ROW 2
+   do m=1-S, S-1
+      v(1,m) = vm(1-m)
+      v(2,m) = vp(m)
+   enddo
+#else
+#define SETH_ROW f
    do m=1-S, S-1
       v(1,m) = vm(m+1)
       v(2,m) = vp(m)
    enddo
+#endif
    ! candidate polynomials
    q = 0._R_P
    do s1=0, S-1
       do s2=0, S-1
          do f=1, 2
-            q(f,s1) = q(f,s1) + WP(f,s2,s1)*v(f,-s2+s1)
+            q(f,s1) = q(f,s1) + WP(SETH_ROW,s2,s1)*v(f,-s2+s1)
          enddo
       enddo
    enddo
@@ -91,9 +105,9 @@
             bp = b**WEXP
          endselect
 #ifdef _R_P_IS_R4P
-         al(f,s1) = WA(f,s1)*bp ; al_tot(f) = al_tot(f) + al(f,s1)
+         al(f,s1) = WA(SETH_ROW,s1)*bp ; al_tot(f) = al_tot(f) + al(f,s1)
 #else
-         al(f,s1) = WA(f,s1)*(1._R_P/bp) ; al_tot(f) = al_tot(f) + al(f,s1)
+         al(f,s1) = WA(SETH_ROW,s1)*(1._R_P/bp) ; al_tot(f) = al_tot(f) + al(f,s1)
 #endif
       enddo
    enddo
@@ -113,11 +127,12 @@
    rp = r(2)
 #ifdef SETH_WR
    do f=1, 2
-      wr(f) = w(f,0) / WA(f,0)
+      wr(f) = w(f,0) / WA(SETH_ROW,0)
       do s1=1, S-1
-         wr(f) = min(wr(f), w(f,s1) / WA(f,s1))
+         wr(f) = min(wr(f), w(f,s1) / WA(SETH_ROW,s1))
       enddo
    enddo
    wrm = wr(1)
    wrp = wr(2)
 #endif
+#undef SETH_ROW

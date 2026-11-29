@@ -11,7 +11,7 @@ The tests compute in the library's kind `R_P`. Their kind-sensitive literals (to
 magnitudes) live in `src/tests/seth_test_parameters.F90`, one set per kind, and `scripts/check_literals.py` fails on
 any left in a program. The R4P build (`fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4`)
 leaves out the four comparisons with ADAM, which are R8P only, has its own golden file
-(`src/tests/golden/seth_golden_r4_v4.txt`), and passes its 39 programs on gfortran; the 37 that preceded
+(`src/tests/golden/seth_golden_r4_v5.txt`), and passes its 39 programs on gfortran; the 37 that preceded
 `seth_test_weno6_point` (issue #7, E2) and `seth_test_mirror` (issue #8) also on nvfortran and ifx and in the OpenACC build on the GPU. Its
 expectations are measured in R4P, the worst of the three compilers plus 5 %, each with its derivation next to it; the R8P set keeps every test as it was. What R4P changes:
 
@@ -38,8 +38,8 @@ expectations are measured in R4P, the worst of the three compilers plus 5 %, eac
 | `seth_test_weno6_point_adam` | `seth_weno6_point` and `seth_weno6_jumps` bitwise equal to ADAM's seam WENO-6 restriction and fill copied verbatim (frozen, `seth_adam_seam_reference`): the 169 table constants, 1.7 M results on seven kinds of data, the jump flags (R8P only) | [C1](./contracts/adam-equivalence#the-seam-weno-6-transfer) |
 | `seth_test_weno6_point` | the WENO-6 point interpolation against its definition: tables (partition of unity, polynomial reproduction), nodes, cubic exactness, design orders 6/5/4, the jump detector, steps and the troubled-cell fallback, mirror symmetry, the R4P guard on a flat sub-stencil next to a ramp, smooth data against the R8P Lagrange interpolant | [WENO-6 point interpolation](/reference/weno6-point) |
 | `seth_test_central_adam` | `seth_keep_pe6` bitwise equal to ADAM's former `compute_kep_flux`, `seth_ducros` to `compute_ducros` (R8P only) | [H2](./hybrids/central) |
-| `seth_test_weno_js_order` | WENO-JS design order, reconstruction and interpolation | [A1](./accuracy/order-of-accuracy) |
-| `seth_test_mirror` | a stencil and its mirror image (vp' = mirror(vm), vm' = mirror(vp)) give the swapped states and weights ratios bit for bit, $10^6$ ramps with noise of amplitude 1 to $10^{-9}$ per kernel: WENO-Z5 and TENO5 (and their interpolations) checked; the default WENO-JS kernels reported, not checked (ADAM's evaluation order: WENO-5/7/9 differ on about 100 % of the ratios, by up to $10^{-8}$ relative; [issue #8](https://github.com/szaghi/SETH/issues/8)) | [C2](./contracts/properties#mirror-symmetry-bit-for-bit) |
+| `seth_test_weno_js_order` | WENO-JS design order, reconstruction and interpolation; the `_sym` kernels within 0.05 of the plain ones' | [A1](./accuracy/order-of-accuracy) |
+| `seth_test_mirror` | a stencil and its mirror image (vp' = mirror(vm), vm' = mirror(vp)) give the swapped states and weights ratios bit for bit, $10^6$ ramps with noise of amplitude 1 to $10^{-9}$ per kernel: the `_sym` WENO-JS kernels, WENO-Z5 and TENO5 (and their interpolations) checked; the default WENO-JS kernels reported, not checked (ADAM's evaluation order: WENO-5/7/9 differ on about 100 % of the ratios, by up to $10^{-8}$ relative; [issue #8](https://github.com/szaghi/SETH/issues/8)) | [C2](./contracts/properties#mirror-symmetry-bit-for-bit) |
 | `seth_test_weno_js_eno` | WENO-JS across a unit step at every cell boundary | [C2](./contracts/properties) |
 | `seth_test_wenoz` | WENO-Z order, ENO, mirror; reconstruction and interpolation | [A1](./accuracy/order-of-accuracy), [C2](./contracts/properties) |
 | `seth_test_teno` | TENO order, linear scheme on smooth data, cutoff, large jump, mirror; reconstruction and interpolation | [A1](./accuracy/order-of-accuracy), [C2](./contracts/properties) |
@@ -60,7 +60,7 @@ expectations are measured in R4P, the worst of the three compilers plus 5 %, eac
 | `seth_test_advection` | the derivative's order in a finite-difference scheme; TENO equal to its linear scheme over a period; the composite profile bounded | [A1](./accuracy/order-of-accuracy), [S7](./shocks/advection) |
 | `seth_test_spectral` | modified wavenumber of every linear background | [F1](./spectral/linear-spectra) |
 | `seth_test_tables` | the compiled coefficient tables re-verified | [C3](./contracts/tables) |
-| `seth_test_golden` | 11776 golden values (v9) | [C4](./contracts/golden) |
+| `seth_test_golden` | 14336 golden values (v10) | [C4](./contracts/golden) |
 | `seth_test_device` | every kernel on the device against the host, the positivity limiter included | [C5](./contracts/device), [C7](./contracts/positivity) |
 | `seth_test_positivity` | the positivity limiter: admissible, maximal, untouched where not needed | [C7](./contracts/positivity) |
 | `seth_vv_sod`, `seth_vv_lax`, `seth_vv_test123` | shock tubes against the exact solution; positivity with and without the limiter | [S1](./shocks/sod), [S2](./shocks/lax), [S3](./shocks/test123) |

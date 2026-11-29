@@ -78,7 +78,7 @@ do id=1, NALL
          endif
       endif
       select case(trim(SCHEMES(id)%name))
-      case('weno5_js')  ; lo = 2.5_R_P ; hi = 3.6_R_P
+      case('weno5_js', 'weno5_js_sym') ; lo = 2.5_R_P ; hi = 3.6_R_P
       case('wenoz5')    ; if (p == 1) then ; lo = 3.5_R_P ; hi = 4.6_R_P ; else ; lo = 4.5_R_P ; endif
       case('teno5')     ; lo = 4.5_R_P
       case('teno6')     ; lo = 5.5_R_P

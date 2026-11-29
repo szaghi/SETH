@@ -34,9 +34,13 @@ program seth_test_golden
 !< (the RBF kernels' s depends on the grid's dx; their results are not scale invariant, so the scaled stencils pin
 !< them too): v8's 2691 lines are its first lines, character for character; seth_golden_r4_v4 the same way after
 !< r4_v3's lines (same builds as v8 and r4_v3).
+!< v10 (2026-11-29) adds the mirror-symmetric `_sym` WENO-JS kernels of issue #8 (registry names weno<w>_js_sym and
+!< weno<w>_js_int_sym), written by the optimised gfortran build: v9's 2944 lines are its first lines, character for
+!< character; seth_golden_r4_v5 the same way after r4_v4's 2944 lines (gfortran -O3, R4P).
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
 use seth
-use seth_test_parameters, only : GOLDEN_FILE, GOLDEN_SCALE_EXP0, GOLDEN_SCALE_DEXP, TOL_GOLDEN, TOL_GOLDEN_WR
+use seth_test_parameters, only : GOLDEN_FILE, GOLDEN_SCALE_EXP0, GOLDEN_SCALE_DEXP, TOL_GOLDEN, TOL_GOLDEN_WR, &
+                                 TOL_GOLDEN_WR_SYM
 use seth_test_schemes
 implicit none
 character(*), parameter :: GOLDEN = GOLDEN_FILE
@@ -98,7 +102,7 @@ do
          else
             d = abs(r(kk) - g(kk)) ; worst_wr = max(worst_wr, d)
          endif
-         if (.not.(d <= merge(TOL, TOL_WR, kk <= 2))) then
+         if (.not.(d <= merge(TOL, merge(TOL_GOLDEN_WR_SYM, TOL_WR, index(gname, '_sym') > 0), kk <= 2))) then
             n_fail = n_fail + 1
             if (n_fail <= 10) print '(A16,I2,I4,I2,2ES25.16)', gname, p, k, kk, r(kk), g(kk)
          endif

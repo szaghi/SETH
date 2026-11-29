@@ -41,6 +41,30 @@ call seth_weno<N>_js_interp_wr(vp, vm, eps, rmu, rp, rm, wrp, wrm)
 WENO1 is the first-order upwind value (one candidate, weight 1): it is there to complete the family. API:
 [`seth_weno_js`](/api/src/lib/seth_weno_js).
 
+## Mirror-symmetric kernels
+
+Every kernel above has a `_sym` twin with the same arguments ([issue #8](https://github.com/szaghi/SETH/issues/8)):
+
+| Kernels | Twin of |
+|---|---|
+| `seth_weno1_js_sym`, `seth_weno3_js_sym`, `seth_weno5_js_sym`, `seth_weno7_js_sym`, `seth_weno9_js_sym` | the reconstructions |
+| `seth_weno1_js_wr_sym`, `seth_weno3_js_wr_sym`, `seth_weno5_js_wr_sym`, `seth_weno7_js_wr_sym`, `seth_weno9_js_wr_sym` | the reconstructions with the weights ratios |
+| `seth_weno1_js_interp_sym`, `seth_weno3_js_interp_sym`, `seth_weno5_js_interp_sym`, `seth_weno7_js_interp_sym`, `seth_weno9_js_interp_sym` | the interpolations |
+| `seth_weno1_js_interp_wr_sym`, `seth_weno3_js_interp_wr_sym`, `seth_weno5_js_interp_wr_sym`, `seth_weno7_js_interp_wr_sym`, `seth_weno9_js_interp_wr_sym` | the interpolations with the weights ratios |
+
+**What differs.** The plain kernels evaluate the right state on its own row of tables, in ADAM's order (ADAM's results
+depend on it). For the mirror image of a face, vp' = mirror(vm) and vm' = mirror(vp) with mirror(v)(m) = v(1-m), the
+image's candidates are then summed in the reverse order, and its states and weights ratios differ from the face's
+swapped ones by round-off: up to $10^{-8}$ relative on the ratios of WENO-5/7/9, which a client switching on the ratio
+(`min_k w_k/d_k >= tau`) turns into a decision taken on one side only. The `_sym` kernels pack the right-biased values
+mirrored and evaluate both states with the left state's tables and order: the image gives the face's swapped states and
+ratios **bit for bit** (`seth_test_mirror`, [C2](/verification/contracts/properties#mirror-symmetry-bit-for-bit)). This
+holds for $r_\mu = 1$ and for any $r_\mu$ that is itself equal at the face and at its image.
+
+Same scheme, same order, same cost; their results differ from the plain kernels' by round-off on the right state, and,
+once a compiler contracts multiply-adds (gfortran `-O3 -march=native`), on the left state too: they have their own
+golden lines ([C4](/verification/contracts/golden)).
+
 ## Constants
 
 | Constant | Value | Meaning |

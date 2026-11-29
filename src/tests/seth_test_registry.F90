@@ -13,10 +13,11 @@ logical      :: passed
 
 passed = .true.
 call seed_rng(1002_I4P)
-do id=1, NSCHEMES
-   do j=id+1, NSCHEMES
+do id=1, NALL
+   do j=id+1, NALL
       if (SCHEMES(id)%name == SCHEMES(j)%name) then ; print '(A)', 'duplicate '//SCHEMES(id)%name ; passed = .false. ; endif
    enddo
+   if (id > NSCHEMES .and. index(SCHEMES(id)%name, '_sym') == 0) cycle ! the extras of issue #6 need the harness's dx
    do n_=1, 200
       call random_number(vp(WLO:WHI)) ; call random_number(vm(WLO:WHI)) ; call extend(vp) ; call extend(vm)
       call reconstruct(id, vp, vm, rp, rm)
@@ -30,7 +31,7 @@ do id=1, NSCHEMES
       endif
    enddo
 enddo
-print '(A,I0,A)', 'registry: ', NSCHEMES, ' schemes dispatched'
+print '(A,I0,A,I0,A)', 'registry: ', NSCHEMES, ' schemes swept, ', NALL, ' names unique'
 if (.not.passed) error stop 'registry test failed'
 print '(A)', 'seth_test_registry: ok'
 endprogram seth_test_registry

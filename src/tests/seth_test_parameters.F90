@@ -28,12 +28,12 @@ public :: HENRICK_TOL, POINT_FLOOR, POINT_ORDER_LOSS, MP_NG, SPECTRAL_FLOOR, SPE
 public :: TAU_FLOOR, TAU_ORDER_LOSS, CENTRAL_FLOOR_N, BURGERS_FLOOR_N, EULER_FLOOR_N2
 public :: POS_RANGE_EXP, SMALL_STEP, AI_STEP_TOL, SENSOR_SCALES, SENSOR_FLOW_RATIO, CENTRED_ORDER_LOSS
 public :: NP_FLAGS_EPS, NP_TOL, NP_GUARD_SCALE, NP_OFFSET_TOL, NP_NOISE_FLOOR
-public :: MIRROR_AMPS
+public :: MIRROR_AMPS, TOL_GOLDEN_WR_SYM, AI_STEP_TOL_SYM
 public :: TOL_BOUNDS, TOL_THETA, TOL_PROPERTIES, TOL_X, TOL_ANTIDISSIPATION, TOL_TABLES, TOL_ADR, TOL_CONSERVATION
 
 #if defined _R_P_IS_R4P
 ! R4P: epsilon 1.2e-7, smallest normal 1.2e-38. Provisional (phase 4 measures): see the module's notes.
-character(*), parameter :: GOLDEN_FILE = 'src/tests/golden/seth_golden_r4_v4.txt' !< The R4P golden values.
+character(*), parameter :: GOLDEN_FILE = 'src/tests/golden/seth_golden_r4_v5.txt' !< The R4P golden values.
 real(R_P),    parameter :: MIRROR_AMPS(4) = [1._R_P, 1.e-2_R_P, 1.e-4_R_P, 1.e-6_R_P] !< seth_test_mirror's noise
                                                    !< amplitudes on a ramp of slope 0.01: down to 8 ulps of 1.
 integer,      parameter :: GOLDEN_SCALE_EXP0 = -60 !< The golden file's scaled stencils: data times 2^-60 ..
@@ -134,6 +134,8 @@ real(R_P), parameter :: POS_RANGE_EXP = 5._R_P !< seth_test_positivity: densitie
 real(R_P), parameter :: SMALL_STEP = 1.220703125e-4_R_P !< seth_test_properties: the small step on the offset 1, 2^-13
                                                      !< (1024 ulps of 1; R8P's 1e-7 is one ulp of R4P), its square
                                                      !< still far below the WENO-JS eps (the mean-|v| check needs it).
+real(R_P), parameter :: AI_STEP_TOL_SYM = 0.72_R_P !< The same for weno5_js_sym, whose right state rounds otherwise:
+                                                 !< 0.685 measured with nvfortran (0.248 gfortran), + 5 %.
 real(R_P), parameter :: AI_STEP_TOL = 0.26_R_P !< seth_test_properties: the affine-invariant WENO-5 alone overshoots the
                                              !< small step by 0.248 of it (measured; 0.27 without the descaler): the
                                              !< expanded indicators cancel the offset to eps offset^2, which rmu^2 ~
@@ -179,6 +181,9 @@ real(R_P), parameter :: POSITIVITY_FLOOR    = 1.e-13_R_P !< As SETH_POSITIVITY_E
 real(R_P), parameter :: TOL_GOLDEN          = 6.e-5_R_P !< Round-off: 1e-13 in ulps.
 real(R_P), parameter :: TOL_GOLDEN_WR       = 6.5e-3_R_P !< Measured: the golden file is gfortran's; nvfortran's weights
                                                          !< ratios differ by up to 6.18e-3 (fused multiply-adds), + 5 %.
+real(R_P), parameter :: TOL_GOLDEN_WR_SYM   = 3.3e-2_R_P !< The `_sym` kernels' lines (issue #8): nvfortran's ratios differ
+                                                         !< by up to 3.12e-2, on exactly constant stencils, where every
+                                                         !< indicator is the round-off of its quadratic form, + 5 %.
 real(R_P), parameter :: TOL_BOUNDS          = 6.e-4_R_P !< Round-off: 1e-12 in ulps.
 real(R_P), parameter :: TOL_THETA           = 1.35e-3_R_P !< Measured: theta below the bisected maximum by up to 1.28e-3
                                                          !< (nvfortran, nv = 3; gfortran 3.99e-4; data from 1e-5:
@@ -196,7 +201,7 @@ real(R_P), parameter :: TOL_ADR             = 6.e-4_R_P !< Round-off: 1e-12 in u
 real(R_P), parameter :: TOL_CONSERVATION    = 6.e-5_R_P !< Round-off: 1e-13 in ulps.
 #else
 ! R8P: the values the suite was verified with.
-character(*), parameter :: GOLDEN_FILE = 'src/tests/golden/seth_golden_v9.txt' !< The R8P golden values.
+character(*), parameter :: GOLDEN_FILE = 'src/tests/golden/seth_golden_v10.txt' !< The R8P golden values.
 real(R_P),    parameter :: MIRROR_AMPS(4) = [1._R_P, 1.e-3_R_P, 1.e-6_R_P, 1.e-9_R_P] !< seth_test_mirror's noise
                                                    !< amplitudes on a ramp of slope 0.01: down to 4500 ulps of 1.
 integer,      parameter :: GOLDEN_SCALE_EXP0 = -498 !< The golden file's scaled stencils: data times 2^-498 .. 2^96
@@ -239,6 +244,7 @@ real(R_P), parameter :: BURGERS_FLOOR_N = 0._R_P !< seth_vv_burgers: the absolut
 real(R_P), parameter :: EULER_FLOOR_N2 = 0._R_P !< seth_vv_euler_order, seth_vv_roe: the absolute floor only.
 real(R_P), parameter :: POS_RANGE_EXP = 8._R_P !< seth_test_positivity: densities and pressures from 1e-8 to 1.
 real(R_P), parameter :: SMALL_STEP = 1.e-7_R_P !< seth_test_properties: the small step on the offset 1.
+real(R_P), parameter :: AI_STEP_TOL_SYM = 1.e-3_R_P !< The same bound for weno5_js_sym (measured within it).
 real(R_P), parameter :: AI_STEP_TOL = 1.e-3_R_P !< seth_test_properties: the affine-invariant WENO-5's overshoot on it (1.6e-6
                                               !< gfortran, 3.1e-4 nvfortran with fused multiply-adds).
 real(R_P), parameter :: SENSOR_SCALES(5) = [1.e-6_R_P, 1.e-3_R_P, 1._R_P, 1.e3_R_P, 1.e6_R_P] !< seth_test_sensors: the
@@ -273,6 +279,10 @@ real(R_P), parameter :: POSITIVITY_FLOOR    = 1.e-13_R_P !< The floor of density
                                                          !< (seth_positivity's SETH_POSITIVITY_EPS).
 real(R_P), parameter :: TOL_GOLDEN          = 1.e-13_R_P !< A state against the golden file, over the stencil magnitude.
 real(R_P), parameter :: TOL_GOLDEN_WR       = 1.e-9_R_P  !< A weights ratio against the golden file.
+real(R_P), parameter :: TOL_GOLDEN_WR_SYM   = 2.4e-9_R_P !< The `_sym` kernels' lines (issue #8): nvfortran -fast's ratios
+                                                         !< differ by up to 2.23e-9 (measured), + 5 %, on exactly constant
+                                                         !< stencils (golden 34, 36), where every indicator is the round-off
+                                                         !< of its quadratic form.
 real(R_P), parameter :: TOL_BOUNDS          = 1.e-12_R_P !< Excursion of a state beyond the data's bounds at a step.
 real(R_P), parameter :: TOL_THETA           = 1.e-9_R_P  !< The limiter's theta below the bisected maximal one.
 real(R_P), parameter :: TOL_PROPERTIES      = 1.e-11_R_P !< Shift invariance and mirror symmetry of a reconstruction.
