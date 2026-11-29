@@ -2,7 +2,7 @@
 
 | ID | Group | Type | Backends | Figure | Programs |
 |---|---|---|---|---|---|
-| C2 | Contracts | C | CPU (gfortran, nvfortran, ifx; debug and optimised) | no | `seth_test_properties`, `seth_test_weno_js_eno`, `seth_test_wenoz`, `seth_test_teno`, `seth_test_registry` |
+| C2 | Contracts | C | CPU (gfortran, nvfortran, ifx; debug and optimised) | no | `seth_test_properties`, `seth_test_weno_js_eno`, `seth_test_wenoz`, `seth_test_teno`, `seth_test_registry`, `seth_test_mirror` |
 
 ## Case and scope
 
@@ -26,3 +26,29 @@ it).
 | Registry | every kernel dispatched, names unique, `_wr` kernels give the plain kernels' states bitwise, weights ratios in $[0, 1]$ | bitwise |
 
 All hold for every scheme, the six WENO-Z and TENO interpolations included.
+
+## Mirror symmetry, bit for bit
+
+The mirror row above takes one stencil and its mirror as the two biases of one face. `seth_test_mirror` checks what a
+mirror-symmetric problem needs at a face and at its image: with vp' = mirror(vm) and vm' = mirror(vp), mirror(v)(m)
+= v(1-m), the image's left state and weights ratio must equal the face's right ones, and the other way round, bit for
+bit. A client that switches on the weights ratio (ADAM's flux-correction sensor, `min_k w_k/d_k >= tau`) decides
+differently at a face and its image when they differ: ADAM's MHD rotor lost its symmetry that way
+([szaghi/adam#154](https://github.com/szaghi/adam/issues/154), [issue #8](https://github.com/szaghi/SETH/issues/8)).
+
+Ramps $1 + 0.01m + a(x - 1/2)$ with $x$ uniform in $[0, 1)$, vp and vm drawn independently, $2.5\times10^5$ per
+amplitude $a = 1, 10^{-3}, 10^{-6}, 10^{-9}$. gfortran 16.2, `-O3` (the `tests-gnu` build):
+
+| Kernels | Ratios that differ | Largest relative difference (ratio) | States that differ |
+|---|---|---|---|
+| WENO-Z5, TENO5 and their interpolations (checked) | 0 | 0 | 0 |
+| WENO-JS 1 (reported) | 0 | 0 | 0 |
+| WENO-JS 3 (reported) | 0 % ($a = 10^{-9}$, the indicators below ε) to 75 % | $1.1\times10^{-10}$ | up to 38 % |
+| WENO-JS 5, 7, 9 (reported) | 99.98 % to 100 % | $5.9\times10^{-9}$, $1.1\times10^{-8}$, $1.3\times10^{-8}$ | 73 % to 100 % |
+
+In R4P (`tests-gnu-r4`) the controls stay at 0; the default WENO-5's ratios differ by up to 0.99 relative and its
+states by $5\times10^{-5}$: the indicators' quadratic form cancels in single precision.
+
+The default WENO-JS kernels evaluate the right state on its own row of tables in ADAM's order, so the image's
+candidates are summed in the reverse order; they stay so, as ADAM's results depend on them (issue #8, D1 = A).
+
