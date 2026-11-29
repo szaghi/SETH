@@ -467,6 +467,24 @@ of a Gaussian 15 decades below its peak, the constant acoustic fields of a densi
 and the override moves the state by about the round-off ($10^{-14}$ measured); the frozen "bitwise equal to TENO5 on
 smooth data" holds on scalar fields and not on these ([NP4](/verification/nonpolynomial/dr)).
 
+**What ADAM needs to use them** (issue [#6](https://github.com/szaghi/SETH/issues/6), step 4.2; ADAM `develop` at
+`21e9c4db`, 2026-11-29). ADAM calls SETH's WENO-JS kernels only: `adam_weno_object` accepts `weno-u-1` to `weno-u-9`.
+The non-polynomial kernels need, in ADAM's terms:
+
+| What | Where in ADAM today | What changes |
+|---|---|---|
+| A TENO dispatch | `src/lib/common/adam_weno_object.F90`: the scheme names, one SETH kernel per width | the scheme names (TENO5 first, then `teno5-dr`, `teno5-thinc`, `teno5-rbf-dr`, ...) and their parameters: `ct`; DR `t1`, `t2`; THINC `beta`; RBF `cr`, `s1`, `s2`; `rmu` for the guard |
+| Stencil buffers of $-5..6$ | `S_MAX = 5` (`src/app/flume/common/adam_flume_parameters.F90:143`) sizes every face kernel's `qs(:,1-S_MAX:S_MAX)` and `fint(2,1-S_MAX:S_MAX-1,:)`: cells $-4..5$ | `S_MAX = 6`, or buffers of their own for the composites; on the device a wider private stencil costs registers (FLUME's WENO-5 face kernel lost 1.6 % on an A30 to register allocation alone, szaghi/adam#141) |
+| One device kernel per SETH kernel | FLUME's FNL face kernels are compiled once per width with `S` a named constant (`_s1_dev` ... `_s5_dev`, `src/app/flume/fnl/adam_flume_fnl_*face_kernels_agnostic.INC`) | one instance per composite kernel: amdflang does not inline device calls, so a run-time switch inside one kernel costs a call per face |
+| Twelve cells projected per face | each model's `face_interpolation_fields` (e.g. `src/app/flume/fnl/adam_flume_fnl_mhd_eglm_llf_kernels.F90:30`) projects $2S$ cells in the face's basis | twelve cells, $-5..6$, in the basis of the face being reconstructed (the self-contained kernels recompute the neighbours' masks there, decision D3); the stored-mask pair projects six per face but stores two masks per cell and field, and on a system its results differ ([NP4](/verification/nonpolynomial/dr#results)) |
+| 6 ghost cells | `check_ngc_number` (`src/app/flume/common/adam_flume_common_object.F90`) asks `ngc >= S`, one more with the gravity energy source; the regression inputs use `ngc` = 3 to 5 | `ngc >= 6` for the composites (7 with gravity), 3 for TENO5 |
+| Blocks of at least twelve cells | the realm refuses fewer than `2 ngc` cells along a refined axis (`src/lib/common/adam_realm_object.F90:364`): the coarse ghosts are restricted from `2 ngc` fine cells | blocks of at least 12 cells per refined axis with `ngc = 6`; not checked: the 2:1 seam ghost fill with six layers |
+| The RBF length | the block's spacing `dxyz(d,b)` per direction | `s_k = alpha_k dxyz(d,b)`, per block, hence per AMR level; the results depend on the length unit of the run's inputs ([NP8](/verification/nonpolynomial/units)), and the validated range $s \le 0.12$ ($\alpha_k = 3$: $\Delta x \le 0.04$ in that unit) |
+| The guard's scale | FLUME's per-field magnitude `mu(f)` (the WENO descaler of `face_interpolation_fields`) | `rmu = 1/mu(f)`, so that the guard of Eq. 33 is scale invariant |
+
+ADAM's SETH smoke test (`test_seth_smoke`) covers the WENO-JS kernels only; a composite needs its own entry there,
+on the host and on the device. None of this is done in ADAM yet: it is the list a port starts from.
+
 ## Interpolation with WENO-Z and TENO
 
 `seth_wenoz<N>_interp` and `seth_teno<5|6>_interp` interpolate the face value from point values at the cell centres,
