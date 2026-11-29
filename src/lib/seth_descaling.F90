@@ -15,11 +15,17 @@ module seth_descaling
 !< swamps the indicators). Each bias over its own stencil (left: vp(1-S:S-1), right: vm(2-S:S)), the two averaged; mu
 !< floored at 64 eps mean|v| and tiny, so that exactly constant data (where the weights do not matter) cannot send the
 !< indicators' round-off times rmu^2 to overflow. Scaling by 2^k is exact, so the result stays bitwise scale invariant.
+!<
+!< `seth_weno_descaling_sym` and `seth_weno_descaling_ai_sym` (issue #8) are the same descalers summed in an order the
+!< mirror maps onto itself, for the `_sym` WENO-JS kernels: a face and its mirror image (vp' = mirror(vm), vm' =
+!< mirror(vp)) give the same rmu bit for bit, which the plain ones (ADAM's order, kept) do not guarantee.
 use penf, only : I4P, R_P
 implicit none
 private
 public :: seth_weno_descaling
 public :: seth_weno_descaling_ai
+public :: seth_weno_descaling_sym
+public :: seth_weno_descaling_ai_sym
 
 contains
    pure function seth_weno_descaling(S, sigma, vp, vm) result(rmu)
@@ -71,4 +77,57 @@ contains
    mu = max(mu, 64._R_P*epsilon(1._R_P)*mabs, tiny(1._R_P))
    rmu = 1._R_P/mu
    endfunction seth_weno_descaling_ai
+
+   pure function seth_weno_descaling_sym(S, sigma, vp, vm) result(rmu)
+   !< Mirror-invariant twin of seth_weno_descaling (issue #8): the same mean |value|, summed so that a face and its mirror
+   !< image (vp' = mirror(vm), vm' = mirror(vp), mirror(v)(m) = v(1-m)) give the same rmu bit for bit. Each term pairs
+   !< |vp(m)| with |vm(1-m)|, a pair the mirror swaps, and IEEE addition is commutative. For the `_sym` kernels.
+   integer(I4P), intent(in) :: S         !< Candidates of the scheme (WENO-(2S-1)).
+   real(R_P),    intent(in) :: sigma     !< Descaler switch: 0 Jiang-Shu, 1 scale-invariant.
+   real(R_P),    intent(in) :: vp(1-S:S) !< Values reconstructed with a left bias.
+   real(R_P),    intent(in) :: vm(1-S:S) !< Values reconstructed with a right bias.
+   real(R_P)                :: rmu       !< Inverse of the descaler.
+   real(R_P)                :: mu        !< Descaler.
+   integer(I4P)             :: m         !< Counter.
+   !$acc routine seq
+   !$omp declare target
+
+   mu = 0._R_P
+   do m=1-S, S-1
+      mu = mu + (abs(vp(m)) + abs(vm(1-m)))
+   enddo
+   mu = max(mu/real(2*(2*S-1), R_P), tiny(1._R_P))
+   rmu = sigma*(1._R_P/mu) + (1._R_P - sigma)
+   endfunction seth_weno_descaling_sym
+
+   pure function seth_weno_descaling_ai_sym(S, vp, vm) result(rmu)
+   !< Mirror-invariant twin of seth_weno_descaling_ai (issue #8): the mean of vm summed from cell S down to 2-S, the
+   !< mirror of vp's order, and every other sum over pairs (vp(m), vm(1-m)) that the mirror swaps: a face and its mirror
+   !< image give the same rmu bit for bit. For the `_sym` kernels.
+   integer(I4P), intent(in) :: S         !< Candidates of the scheme (WENO-(2S-1)).
+   real(R_P),    intent(in) :: vp(1-S:S) !< Values reconstructed with a left bias.
+   real(R_P),    intent(in) :: vm(1-S:S) !< Values reconstructed with a right bias.
+   real(R_P)                :: rmu       !< Inverse of the descaler.
+   real(R_P)                :: avp, avm  !< Means of the two stencils.
+   real(R_P)                :: mu, mabs  !< Descaler; mean |v|, for the floor.
+   integer(I4P)             :: m         !< Counter.
+   !$acc routine seq
+   !$omp declare target
+
+   avp = 0._R_P ; avm = 0._R_P ; mabs = 0._R_P
+   do m=1-S, S-1
+      avp = avp + vp(m)
+      avm = avm + vm(1-m)
+      mabs = mabs + (abs(vp(m)) + abs(vm(1-m)))
+   enddo
+   avp = avp/real(2*S-1, R_P) ; avm = avm/real(2*S-1, R_P)
+   mu = 0._R_P
+   do m=1-S, S-1
+      mu = mu + (abs(vp(m) - avp) + abs(vm(1-m) - avm))
+   enddo
+   mu = mu/real(2*(2*S-1), R_P)
+   mabs = mabs/real(2*(2*S-1), R_P)
+   mu = max(mu, 64._R_P*epsilon(1._R_P)*mabs, tiny(1._R_P))
+   rmu = 1._R_P/mu
+   endfunction seth_weno_descaling_ai_sym
 endmodule seth_descaling

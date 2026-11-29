@@ -25,7 +25,7 @@ use seth_point_weno6
 implicit none
 private
 public :: I4P, I8P, R4P, R8P, R_P
-public :: seth_weno_descaling, seth_weno_descaling_ai
+public :: seth_weno_descaling, seth_weno_descaling_ai, seth_weno_descaling_sym, seth_weno_descaling_ai_sym
 public :: SETH_WENO_JS_EPS
 public :: seth_weno1_js, seth_weno1_js_wr, seth_weno1_js_interp, seth_weno1_js_interp_wr
 public :: seth_weno3_js, seth_weno3_js_wr, seth_weno3_js_interp, seth_weno3_js_interp_wr

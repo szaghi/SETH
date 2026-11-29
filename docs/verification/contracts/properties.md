@@ -55,3 +55,13 @@ candidates are summed in the reverse order; they stay so, as ADAM's results depe
 `_sym` twins ([WENO-JS](/reference/weno-js#mirror-symmetric-kernels)) evaluate the right state as the left one on the
 mirrored values.
 
+With a descaler ($r_\mu \ne 1$) the symmetry also needs $r_\mu$ equal at the face and at its image. The plain
+descalers sum in ADAM's order; their `_sym` twins in an order the mirror maps onto itself ([WENO-JS,
+descalers](/reference/weno-js#descalers)). The `_sym` kernels with $r_\mu$ from each, the same $10^6$ stencils:
+
+| Descaler | $r_\mu$ differs | Ratios that differ | States that differ |
+|---|---|---|---|
+| `seth_weno_descaling_sym`, `seth_weno_descaling_ai_sym` (checked) | 0 | 0 | 0 |
+| `seth_weno_descaling` ($\sigma = 1$, reported) | 33 % (WENO-3) to 51 % (WENO-9) | 28 % to 46 % | 15 % to 33 % |
+| `seth_weno_descaling_ai` (reported) | 39 % to 57 % | 34 % to 56 % | 18 % to 38 % |
+

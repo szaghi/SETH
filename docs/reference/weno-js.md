@@ -103,3 +103,11 @@ magnitude of the data. With $r_\mu = 1/\mu$ the indicators are those of the data
   for one more pass over the stencil.
 
 The measurements: [Schemes](/guide/schemes#weno-js-weno-1-3-5-7-9). API: [`seth_descaling`](/api/src/lib/seth_descaling).
+
+**Mirror-invariant twins.** `seth_weno_descaling_sym(S, sigma, vp, vm)` and `seth_weno_descaling_ai_sym(S, vp, vm)`
+compute the same descalers with every sum taken over pairs $(v_p(m), v_m(1-m))$, which the mirror swaps, and the mean
+of `vm` from cell $S$ down to $2-S$: a face and its mirror image get the same $r_\mu$ bit for bit. The plain descalers
+sum in ADAM's order and do not (measured with `seth_test_mirror`: $r_\mu$ differs at 33 % to 57 % of the faces of
+WENO-3 to WENO-9, and the `_sym` kernels' ratios with it). Use them with the `_sym` kernels when $r_\mu \ne 1$. They
+differ from the plain ones by the order of the sums only: at most 3.8 ulps of the mean $|v|$ measured, within
+$4(2S-1)$ asserted.
