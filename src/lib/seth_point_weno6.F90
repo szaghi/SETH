@@ -9,8 +9,8 @@ module seth_point_weno6
 !<
 !< `u(1:6)` the values at 6 equispaced nodes, node k at x = k; `t4` the target at x = t4/4 node spacings from node 0,
 !< t4 = 3..25 (odd: the quarter positions, x = 3/4..25/4; 2 mod 4: the midpoints between two nodes; 0 mod 4: a node,
-!< whose value is returned unchanged). Other values of t4 are outside the contract (a bounds-checked build stops on the
-!< table index). The value is a convex combination of the cubic interpolants of the 4-point sub-stencils s = nodes
+!< whose value is returned unchanged). Other values of t4 are outside the contract (no check: a node index reads outside
+!< u, any other gets zero weights and the troubled-cell fallback's formula). The value is a convex combination of the cubic interpolants of the 4-point sub-stencils s = nodes
 !< s..s+3 that contain the target's interval (the nodes m, m+1, m = clamp(floor(t4/4), 1, 5)) and no jump of
 !< seth_weno6_jumps: WENO-Z weights (Borges, Carmona, Costa & Don 2008, power 2) on the Jiang-Shu indicators (Jiang &
 !< Shu 1996) of each cubic over its central interval, tau the highest undivided difference of the candidates' union
@@ -22,11 +22,13 @@ module seth_point_weno6
 !<
 !< ADAM's 2:1 AMR seam transfer is this kernel (ADAM issue 68, C3 and D2): its restriction at the midpoints, its
 !< coarse-to-fine fill at the quarters; the R8P results equal ADAM's routines bit for bit
-!< (seth_test_weno6_point_adam). The weights are in seth_point_weno6_tables (scripts/gen_weno6_tables.py), the guard
-!< SETH_WENO6_EPS in seth_kind_parameters. Every procedure is pure, `acc routine seq` and `omp declare target`.
+!< (seth_test_weno6_point_adam). The weights are in seth_point_weno6_tables (scripts/gen_weno6_tables.py); the kernel
+!< reads them written out by t4 into locals (seth_point_weno6_cases.INC, the same generator, the same literals), so
+!< that device code holds no table: an OpenMP-offload build rejects run-time-indexed named-constant arrays in a declare
+!< target routine (nvfortran -mp=gpu, issue #9). The guard SETH_WENO6_EPS is in seth_kind_parameters. Every procedure
+!< is pure, `acc routine seq` and `omp declare target`.
 use penf, only : I4P, R_P
 use seth_kind_parameters, only : SETH_WENO6_EPS
-use seth_point_weno6_tables
 implicit none
 private
 public :: SETH_WENO6_JUMP_RATIO
@@ -87,6 +89,8 @@ contains
    logical                  :: jump(1:5) !< Jump flag per interval.
    integer(I4P)             :: i, m, s   !< Counters.
    integer(I4P)             :: lo, hi    !< First and last candidate.
+   real(R_P)                :: dd(1:3)   !< Linear weights of the sub-stencils at t4 (seth_point_weno6_tables').
+   real(R_P)                :: ww(1:4,1:3) !< Cubic weights of the sub-stencils at t4 (seth_point_weno6_tables').
    !$acc routine seq
    !$omp declare target
 
@@ -94,11 +98,12 @@ contains
       v = u(t4 / 4_I4P)
       return
    endif
+#include "seth_point_weno6_cases.INC"
    call seth_weno6_jumps(u=u, jump=jump)
    lo = 0_I4P
    hi = 0_I4P
    do s=1, 3 ! the candidates are contiguous: a sub-stencil between two jump-free ones is jump-free
-      if (WENO6_POINT_D(s,t4) > 0._R_P .and. .not.(jump(s) .or. jump(s+1) .or. jump(s+2))) then
+      if (dd(s) > 0._R_P .and. .not.(jump(s) .or. jump(s+1) .or. jump(s+2))) then
          if (lo == 0_I4P) lo = s
          hi = s
       endif
@@ -114,8 +119,8 @@ contains
       return
    endif
    if (lo == hi) then
-      v = WENO6_POINT_W(1,lo,t4) * u(lo) + WENO6_POINT_W(2,lo,t4) * u(lo+1) + WENO6_POINT_W(3,lo,t4) * u(lo+2) + &
-          WENO6_POINT_W(4,lo,t4) * u(lo+3)
+      v = ww(1,lo) * u(lo) + ww(2,lo) * u(lo+1) + ww(3,lo) * u(lo+2) + &
+          ww(4,lo) * u(lo+3)
       return
    endif
    do i=1, hi - lo + 4 ! nodes lo..hi+3
@@ -143,12 +148,12 @@ contains
    enddo
    do s=lo, hi
       if (tau > bmin) then
-         alpha = WENO6_POINT_D(s,t4) * ((bmin / tau)**2 + (bmin / b(s))**2)
+         alpha = dd(s) * ((bmin / tau)**2 + (bmin / b(s))**2)
       else
-         alpha = WENO6_POINT_D(s,t4) * (1._R_P + (tau / b(s))**2)
+         alpha = dd(s) * (1._R_P + (tau / b(s))**2)
       endif
-      v = v + alpha * (WENO6_POINT_W(1,s,t4) * u(s) + WENO6_POINT_W(2,s,t4) * u(s+1) + &
-                       WENO6_POINT_W(3,s,t4) * u(s+2) + WENO6_POINT_W(4,s,t4) * u(s+3))
+      v = v + alpha * (ww(1,s) * u(s) + ww(2,s) * u(s+1) + &
+                       ww(3,s) * u(s+2) + ww(4,s) * u(s+3))
       asum = asum + alpha
    enddo
 #else
@@ -156,10 +161,10 @@ contains
       c = u(s+2) - u(s+1)
       a = 0.5_R_P * (u(s+3) - u(s+2) - u(s+1) + u(s))
       t = u(s+3) - 3._R_P * u(s+2) + 3._R_P * u(s+1) - u(s)
-      alpha = WENO6_POINT_D(s,t4) * (1._R_P + (tau / (c * c + 13._R_P / 12._R_P * a * a + &
+      alpha = dd(s) * (1._R_P + (tau / (c * c + 13._R_P / 12._R_P * a * a + &
                                                    781._R_P / 720._R_P * t * t + SETH_WENO6_EPS))**2)
-      v = v + alpha * (WENO6_POINT_W(1,s,t4) * u(s) + WENO6_POINT_W(2,s,t4) * u(s+1) + &
-                       WENO6_POINT_W(3,s,t4) * u(s+2) + WENO6_POINT_W(4,s,t4) * u(s+3))
+      v = v + alpha * (ww(1,s) * u(s) + ww(2,s) * u(s+1) + &
+                       ww(3,s) * u(s+2) + ww(4,s) * u(s+3))
       asum = asum + alpha
    enddo
 #endif

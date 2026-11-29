@@ -31,8 +31,11 @@ call seth_weno6_jumps(u, jump)  ! real(R_P) :: u(1:6);     logical :: jump(1:5)
 | $2 \bmod 4$: 6, 10, 14, 18, 22 | the midpoints between nodes 1–2, …, 5–6 | idem | 6 at $x = 14/4$; 5 at $10/4$, $18/4$; 4 at $6/4$, $22/4$ |
 | $0 \bmod 4$: 4, 8, …, 24 | node $t_4/4$ | none | its value, unchanged |
 
-Other values of `t4` are outside the contract: no check is made in the kernel (it is device code), and a
-bounds-checked build stops on the table index. At $t_4 = 3$ and $25$, a quarter beyond the end nodes, the one
+Other values of `t4` are outside the contract: no check is made in the kernel (it is device code); a multiple of 4
+reads outside `u` (a bounds-checked build stops there), any other gets zero weights and the troubled-cell fallback's
+formula. The kernel reads its weights written out by `t4` into locals (`seth_point_weno6_cases.INC`, emitted by the
+same generator with the tables' literals), not from the tables: an OpenMP-offload build rejects a run-time-indexed
+named-constant array in a declare-target routine ([issue #9](https://github.com/szaghi/SETH/issues/9)). At $t_4 = 3$ and $25$, a quarter beyond the end nodes, the one
 candidate is the one-sided cubic of the end interval. The order 4 toward the ends is the price of never
 extrapolating across a jump.
 

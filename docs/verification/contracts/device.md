@@ -2,7 +2,7 @@
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| C5 | Contracts | C | GPU (nvfortran OpenACC, `tests-nvf-oac`; amdflang OpenMP offload, `tests-amd-omp`, not yet run); host fallback elsewhere | no | `seth_test_device` |
+| C5 | Contracts | C | GPU (nvfortran OpenACC, `tests-nvf-oac`; nvfortran OpenMP offload, `tests-nvf-omp`; amdflang OpenMP offload, `tests-amd-omp`, not yet run); host fallback elsewhere | no | `seth_test_device` |
 
 ## Case and scope
 
@@ -10,10 +10,13 @@ Every kernel is `pure`, `!$acc routine seq` and `!$omp declare target`, meant to
 The test runs each one inside an `!$acc parallel loop` over 4096 deterministic stencils (smooth cubics, jumps, an
 integer LCG), then the same loop on the host, and compares. Built without OpenACC the directives are ignored and the
 comparison is trivial; built with `tests-nvf-oac` it is the device test. Every loop has an OpenMP twin
-(`!$omp target teams distribute parallel do`, the same data clauses) for the OpenMP-offload build `tests-amd-omp`
-(amdflang, AMD GPUs; issue [#7](https://github.com/szaghi/SETH/issues/7), E1); that build first prints whether a
-target region ran on the device, since an OpenMP runtime with no usable device falls back to the host silently
-(`OMP_TARGET_OFFLOAD=MANDATORY` makes it an error). Not yet run: no amdflang on the maintainers' machines.
+(`!$omp target teams distribute parallel do`, the same data clauses) for the OpenMP-offload builds `tests-nvf-omp`
+(nvfortran `-mp=gpu`) and `tests-amd-omp` (amdflang, AMD GPUs; issues [#7](https://github.com/szaghi/SETH/issues/7)
+E1 and [#9](https://github.com/szaghi/SETH/issues/9)); that build first prints whether a target region ran on the
+device, since an OpenMP runtime with no usable device falls back to the host silently (`OMP_TARGET_OFFLOAD=MANDATORY`
+makes it an error). The OpenMP-offload modes leave out the four comparisons with ADAM, host checks whose verbatim
+copies of ADAM's routines keep ADAM's `declare target` over named-constant tables, which an offload compiler rejects
+(as the R4P modes do): 39 programs. `tests-amd-omp` not yet run: no amdflang on the maintainers' machines.
 
 ## Setup
 
@@ -32,6 +35,12 @@ passes in that build (25 of 25).
 Case 64, `seth_weno6_point` and `seth_weno6_jumps` (issue #7, E2; same GPU and compiler, 2026-11-22): 3574 of 4096
 values bitwise, worst difference $4.2\cdot10^{-16}$ of the data, every jump flag equal; the whole suite passes in that
 build (42 of 42).
+
+OpenMP offload, `tests-nvf-omp` (same GPU, nvfortran 26.9 `-mp=gpu`, `OMP_TARGET_OFFLOAD=MANDATORY`, 2026-11-29): the
+first build of the library with OpenMP offload, after `seth_weno6_point` stopped reading its tables in device code
+(issue #9). Target region on the device; the 74 cases within tolerance with the OpenACC build's bitwise counts
+(`seth_weno6_point`: 3574 of 4096), the ten `_sym` kernels mirror-symmetric on the device; the whole suite passes in
+that build (39 of 39).
 
 Cases 65–74, the `_sym` WENO-JS kernels (issue #8; same GPU and compiler, 2026-11-29): 4096 of 4096 bitwise each. After
 the cases, `mirror_case` runs each `_sym` kernel on the device on every stencil pair and on its mirror image

@@ -21,6 +21,7 @@ The build modes of `fobos` and the scripts of the repository, each with what it 
 | `tests-gnu-debug`, `tests-nvf-debug`, `tests-intel-debug` | the test programs with every runtime check |
 | `tests-gnu-coverage` | the test programs instrumented for coverage (`fobis rule --ex makecoverage-analysis`) |
 | `tests-nvf-oac` | the test programs with OpenACC, on the GPU of compute capability `$GPU_CC` (`--varset cc80`, `cc89`, `cc90`); the programs that step with SELAH, host programs, link SELAH built for the host (`static-selah-nvf`) |
+| `tests-nvf-omp` | the test programs with OpenMP offload (nvfortran `-mp=gpu`) to the GPU `$GPU_CC`, into `exe/`; the device tests run the OpenMP twins of their OpenACC loops; run with `OMP_TARGET_OFFLOAD=MANDATORY`; leaves out the four comparisons with ADAM (`template-omp-tests`) |
 | `tests-amd`, `tests-amd-omp` | the test programs with amdflang (ROCm), into `exe/`: on the host, and with OpenMP offload to the AMD GPU `$GPU_ARCH` (`--varset gfx90a`, `gfx942`, `gfx950`; default `gfx942`), where the device tests run the OpenMP twins of their OpenACC loops; not yet compiled by the maintainers (no amdflang on their machines, [#7](https://github.com/szaghi/SETH/issues/7)) |
 | `static-selah-nvf`, `static-selah-nvf-r4` | SELAH's library from `src/third_party/SELAH`, nvfortran, host (no `-acc`), into `lib/nvf/`: built by `tests-nvf-oac` and `tests-nvf-oac-r4` (FoBiS `dependon`); under `-acc` SELAH's directives need its device build, whose registers are device memory, and those programs' fields are host memory |
 | `tests-gnu-r4`, `tests-gnu-debug-r4`, `tests-nvf-r4`, `tests-nvf-oac-r4`, `tests-intel-r4` | the test programs in single precision, into `exe-r4/` |
@@ -42,7 +43,7 @@ The build modes of `fobos` and the scripts of the repository, each with what it 
 | `scripts/gen_weno_js_tables.py` | generates `seth_weno_js_tables` from ADAM's WENO initialisers (an ADAM commit before ba37c4cb, which deleted them) |
 | `scripts/gen_z_teno_tables.py` | generates `seth_z_teno_tables`, the descriptors of WENO-Z, TENO and the linear schemes |
 | `scripts/gen_nonpoly_tables.py` | generates `seth_nonpoly_tables`, the constants of the non-polynomial schemes |
-| `scripts/gen_weno6_tables.py` | generates `seth_point_weno6_tables`, the weights of `seth_weno6_point`, from their definition, and checks them against ADAM's seam tables (`--check`: the module on disk is up to date) |
+| `scripts/gen_weno6_tables.py` | generates `seth_point_weno6_tables`, the weights of `seth_weno6_point`, from their definition, and checks them against ADAM's seam tables; also `seth_point_weno6_cases.INC`, the same weights written out by `t4` for the kernel (`--check`: both files on disk are up to date) |
 | `scripts/mutation_test.py` | mutation testing: does every planted defect make some test fail? ([C6](/verification/contracts/mutation)) |
 | `scripts/bench_compare.py` | compares runs of the benchmark with a recorded baseline |
 | `scripts/compute-coverage.sh` | the coverage percentage of a coverage build |

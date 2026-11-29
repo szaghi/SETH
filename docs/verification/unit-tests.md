@@ -2,7 +2,9 @@
 
 `fobis build --mode tests-gnu && bash scripts/run_tests.sh` runs 43 programs (`fpm test` the same set). Every one
 exits non-zero on a violated assertion. They pass with gfortran 16.2, nvfortran 26.9 and ifx 2026.2, debug (all
-checks and floating-point traps on) and optimised, and in the OpenACC build on the GPU. Random stencils come from a
+checks and floating-point traps on) and optimised, and in the OpenACC build on the GPU (`tests-nvf-oac`); the
+OpenMP-offload build (`tests-nvf-omp`, nvfortran `-mp=gpu`) passes its 39, the four comparisons with ADAM left out
+([C5](./contracts/device)). Random stencils come from a
 fixed, printed seed (`SETH_TEST_SEED` overrides it), so a failure reproduces.
 
 ## Single precision
