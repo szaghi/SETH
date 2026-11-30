@@ -54,6 +54,8 @@
   --seth-code-fg: #f3ede1;
   --seth-time: #3b4f7a;
   --seth-pending: #b4561f;
+  --seth-na-fill: #ebe3d3;    /* a cell that does not apply (I5): a ground step, */
+  --seth-na-line: #8a8478;    /* outlined at 3.2:1 on the washi */
   --seth-on-brand: #ffffff;
   --seth-brand-wash: rgba(74, 122, 6, 0.18);
   --seth-brand-mid: #4a7a06;
@@ -119,6 +121,8 @@
   --seth-code-fg: #e8ecf0;
   --seth-time: #8fb3ff;
   --seth-pending: #ff9a5c;
+  --seth-na-fill: #1a2028;
+  --seth-na-line: #5f6872;    /* 3.3:1 on the night ground */
   --seth-on-brand: #0e1116;
   --seth-brand-wash: rgba(166, 255, 46, 0.18);
   --seth-brand-mid: #8fe01a;

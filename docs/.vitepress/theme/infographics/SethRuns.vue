@@ -92,7 +92,7 @@ const rows = facts.compilers.map((c) => ({
 }
 .m-yes { background: var(--vp-c-brand-1); color: var(--seth-on-brand); }
 .m-wait { border: 2px dashed var(--seth-pending); color: var(--seth-pending); }
-.m-no { background: var(--vp-c-bg-alt); border: 1px solid var(--vp-c-divider); }
+.m-no { background: var(--seth-na-fill); border: 1px solid var(--seth-na-line); }
 
 .legend { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 22px; font-size: 13px; color: var(--vp-c-text-2); }
 .legend > span { display: inline-flex; align-items: center; gap: 8px; }
