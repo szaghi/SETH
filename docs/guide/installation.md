@@ -1,23 +1,103 @@
+---
+title: Installation
+---
+
 # Installation
 
-## FoBiS
+SETH is a Fortran library (`libseth.a` or `libseth.so`, `use seth`). There are three ways to get it:
+
+1. the one-line installer;
+2. a build with FoBiS, from the sources or as a dependency of your project;
+3. fpm, as a dependency of your project.
+
+Then [run the tests](#running-the-tests) and the [Quick start](./quickstart).
+
+## Requirements
+
+| | Needed | Notes |
+|---|---|---|
+| **Fortran compiler** | gfortran 16.2, nvfortran 26.9 or Intel ifx 2026.2 | The versions the test suite runs on, debug and optimised ([Verification](/verification/#running-it)). Older versions are not tested. |
+| **Operating system** | Linux, or another POSIX system | Developed and tested on Linux. |
+| **Windows** | through [WSL 2](https://learn.microsoft.com/windows/wsl/) | WSL runs Linux, and SETH with it. Native Windows toolchains are not tested. |
+| **Build system** | [FoBiS](https://github.com/szaghi/FoBiS) 3.8+ or [fpm](https://fpm.fortran-lang.org) | No CMake or make build is shipped. |
+| **Dependencies** | none to install | [PENF](https://github.com/szaghi/PENF) (the kinds) for the library; [SELAH](https://github.com/szaghi/SELAH) (the time integrators) and [FUNDAL](https://github.com/szaghi/FUNDAL) (SELAH's memory layer) for the tests and the documentation examples. `fobis fetch` clones all three into `src/third_party/`; fpm fetches them itself. |
+
+Optional tools:
+
+| To... | You need |
+|---|---|
+| run the kernels on an NVIDIA GPU (OpenACC, OpenMP offload) | an NVIDIA GPU and nvfortran 26.9 |
+| run them on an AMD GPU (OpenMP offload) | amdflang (ROCm): the modes exist, they have not been run yet ([#9](https://github.com/szaghi/SETH/issues/9)) |
+| build these docs | [Node.js](https://nodejs.org) (`fobis rule --ex makedoc`) |
+| regenerate the figures and animations | Python 3 with numpy and matplotlib (`docs/scripts/`, `scripts/run_vv.sh`) |
+
+<SethRuns />
+
+## One-line install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/szaghi/SETH/main/scripts/install.sh | bash -s -- --repo szaghi/SETH --download git --build fobis
+```
+
+This clones the `main` branch into `./SETH`, fetches PENF, FUNDAL and SELAH with `fobis fetch`, and builds the
+default mode, `static-gnu`: `SETH/lib/gnu/static/libseth.a` and its modules in `SETH/lib/gnu/static/mod/`.
+
+- **Repository:** `--repo szaghi/SETH` is needed when the script is piped (it reads the repository from the git remote
+  of the current directory otherwise).
+- **Sources:** `--download git` clones `main`; `--download wget` downloads the latest release's tarball instead
+  (`--tag` picks another release; it needs `wget`, `curl` and `jq`).
+- **Build:** `--build fobis` (with `--mode` for another [build mode](#build-modes), e.g. `--mode static-nvf`) or
+  `--build fpm` (`fpm install`).
+
+`--help` lists the options. The script is `scripts/install.sh` of the repository.
+
+## With FoBiS
+
+### Build from the sources
 
 ```bash
 git clone https://github.com/szaghi/SETH && cd SETH
-fobis fetch                      # PENF, and for the tests FUNDAL and SELAH, into src/third_party/
-fobis build --mode static-gnu    # lib/gnu/static/libseth.a (shared-gnu: libseth.so)
+fobis fetch                      # PENF, FUNDAL, SELAH
+fobis build --mode static-gnu    # lib/gnu/static/libseth.a
 ```
 
-`fobis build --lmodes` lists the modes: static and shared libraries and tests for gfortran (`-gnu`), nvfortran
-(`-nvf`) and ifx (`-intel`), and `tests-nvf-oac`, the OpenACC build (`--varset cc80|cc89|cc90` picks the compute
-capability; cc89 by default; `iac`: cc80 with CUDA 12.9, the CNR-IAC A30 nodes). `tests-amd` and `tests-amd-omp` build
-the tests with amdflang, on the host and with OpenMP offload to an AMD GPU (`--varset gfx90a|gfx942|gfx950`; gfx942 by
-default); they have not been compiled by the maintainers yet.
+The modules are in `lib/gnu/static/mod/`. Compile your program against them and the library:
 
-The tests have two more dependencies, which the library modes never compile: [SELAH](https://github.com/szaghi/SELAH),
-the source of the time integrators a verification case needs (SETH implements space operators only), and
-[FUNDAL](https://github.com/szaghi/FUNDAL), which SELAH uses. Every test mode adds FUNDAL's include directory
-(SELAH's kernels include `fundal.H`) and `-DFUNDAL_NO_MPI`.
+```bash
+gfortran -I SETH/lib/gnu/static/mod my_program.F90 SETH/lib/gnu/static/libseth.a -o my_program
+```
+
+The library modes compile `seth.F90` and PENF only: FUNDAL and SELAH serve the tests. Every test mode adds FUNDAL's
+include directory (SELAH's kernels include `fundal.H`) and `-DFUNDAL_NO_MPI`.
+
+### Build modes
+
+`fobis build --lmodes` lists every mode; `fobis build --mode <mode>` builds one. The suffixes name the compiler
+(`-gnu` gfortran, `-nvf` nvfortran, `-intel` ifx, `-amd` amdflang), `-r4` single precision (`R_P` = `R4P`, the library
+`libseth_r4`), `-oac` OpenACC and `-omp` OpenMP offload.
+
+| Mode | Builds |
+|---|---|
+| `static-gnu`, `shared-gnu` | the library with gfortran, optimised: `lib/gnu/static/libseth.a`, `lib/gnu/shared/libseth.so` |
+| `static-nvf`, `shared-nvf` | the library with nvfortran: `lib/nvf/{static,shared}/` |
+| `static-intel`, `shared-intel` | the library with ifx: `lib/intel/{static,shared}/` |
+| `static-gnu-r4`, `shared-gnu-r4`, `static-nvf-r4`, `shared-nvf-r4`, `static-intel-r4`, `shared-intel-r4` | the single-precision library `libseth_r4.{a,so}` in `lib/<compiler>/{static,shared}-r4/` |
+| `tests-gnu`, `tests-nvf`, `tests-intel` | the 43 test programs, optimised, in `exe/` |
+| `tests-gnu-debug`, `tests-nvf-debug`, `tests-intel-debug` | the 43 test programs with every runtime check on |
+| `tests-gnu-coverage` | the test programs with coverage instrumentation (`fobis rule --ex makecoverage`) |
+| `tests-gnu-r4`, `tests-gnu-debug-r4`, `tests-nvf-r4`, `tests-intel-r4` | the 39 single-precision test programs in `exe-r4/` (ADAM's R8P code and the comparisons with it left out) |
+| `tests-nvf-oac` | the 43 test programs with OpenACC, on the GPU of compute capability `$GPU_CC` |
+| `tests-nvf-oac-r4` | the 39 single-precision test programs with OpenACC, in `exe-r4/` |
+| `tests-nvf-omp` | the 39 test programs with OpenMP offload (ADAM's copies left out: their declare-target tables do not compile for a device); run with `OMP_TARGET_OFFLOAD=MANDATORY` |
+| `tests-amd`, `tests-amd-omp` | the test programs with amdflang, on the host and with OpenMP offload to the AMD GPU `$GPU_ARCH`; not run yet ([#9](https://github.com/szaghi/SETH/issues/9)) |
+| `bench-gnu`, `bench-nvf`, `bench-nvf-oac` | the kernel benchmark `exe-bench/seth_bench_weno`, one CPU core or the GPU ([Performance](./performance)) |
+| `bench-arrays-gnu`, `bench-arrays-nvf`, `bench-arrays-nvf-oac` | `seth_bench_device_arrays`: automatic arrays and run-time loop extents in device kernels |
+| `bench-kinds-gnu`, `bench-kinds-nvf-oac`, `bench-gnu-r4`, `bench-nvf-oac-r4` | `seth_bench_kinds`: the kernels in double and in single precision ([Precision](./precision)) |
+| `static-selah-gnu`, `static-selah-nvf`, `static-selah-nvf-r4` | SELAH's static library from `src/third_party/SELAH`: the time integrator of the documentation examples and of the OpenACC tests |
+| `example-t11-nvf-oac` | the program of [tutorial 11](/tutorial/11-gpu), `t11_gpu`, with OpenACC |
+
+The GPU modes take the target from a varset: `--varset cc80|cc89|cc90` for NVIDIA (cc89 by default; `iac`: cc80 with
+CUDA 12.9), `--varset gfx90a|gfx942|gfx950` for AMD (gfx942 by default).
 
 ### As a FoBiS dependency
 
@@ -33,18 +113,33 @@ SETH     = https://github.com/szaghi/SETH :: branch=main
 PENF is SETH's own dependency and must be declared too: `fobis fetch` does not fetch the dependencies of a
 dependency. Both are cloned as sources and scanned with yours; only the modules your targets use are compiled.
 
-## fpm
+## With fpm
+
+In your project's `fpm.toml`:
 
 ```toml
 [dependencies]
 SETH = { git = "https://github.com/szaghi/SETH", branch = "main" }
 ```
 
-## Tests
+`use seth` in your sources; `fpm build` fetches SETH and PENF and compiles them with your project. In a clone of SETH,
+`fpm build` builds the library alone.
+
+## Running the tests
+
+From the repository root, after `fobis fetch`:
 
 ```bash
-fobis build --mode tests-gnu && bash scripts/run_tests.sh   # the test programs, gfortran
-fobis rule --ex makecoverage-analysis                       # coverage into docs/public/coverage.json
+fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 43/43 passed
+fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # 39/39 passed
+```
+
+`scripts/run_tests.sh` runs every program of `exe/` (or of `--exe-dir`) and prints `PASS` or `FAIL` for each, then
+the count. On a GPU, `fobis build --mode tests-nvf-oac` runs the same 43 programs with the kernels on the device;
+`tests-nvf-omp` builds 39, run with `OMP_TARGET_OFFLOAD=MANDATORY bash scripts/run_tests.sh`.
+
+```bash
+fobis rule --ex makecoverage-analysis   # coverage into docs/public/coverage.json, then scripts/check_docs.py
 ```
 
 What the programs check: [Test programs](/verification/unit-tests).
@@ -53,4 +148,4 @@ What the programs check: [Test programs](/verification/unit-tests).
 
 The example programs of the documentation are in `docs/examples/src/`.
 `bash scripts/docs_examples.sh` builds the library, compiles each program against it, runs it, and regenerates the
-code and output the pages include; CI fails when they drift from the committed ones.
+code, output and data the pages include; CI fails when they drift from the committed ones.
