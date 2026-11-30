@@ -220,3 +220,28 @@ main = "seth_vv_sensors.F90"
 name = "seth_test_sensor_fields"
 source-dir = "src/tests"
 main = "seth_test_sensor_fields.F90"
+
+[[test]]
+name = "seth_test_nonpoly"
+source-dir = "src/tests"
+main = "seth_test_nonpoly.F90"
+
+[[test]]
+name = "seth_test_weno_c"
+source-dir = "src/tests"
+main = "seth_test_weno_c.F90"
+
+[[test]]
+name = "seth_test_weno_c_adam"
+source-dir = "src/tests"
+main = "seth_test_weno_c_adam.F90"
+
+[[test]]
+name = "seth_vv_2d"
+source-dir = "src/tests"
+main = "seth_vv_2d.F90"
+
+[[test]]
+name = "seth_vv_nonpoly"
+source-dir = "src/tests"
+main = "seth_vv_nonpoly.F90"

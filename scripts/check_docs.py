@@ -196,6 +196,17 @@ def check_tests(verbose: bool) -> None:
     report('tests', len(names), [n for n in names if n not in words], verbose)
 
 
+def check_fpm(verbose: bool) -> None:
+    """fpm.toml's [[test]] entries are exactly the test programs of src/tests (the test-programs page says `fpm test`
+    runs the same set as scripts/run_tests.sh)."""
+    names = set(programs(ROOT / 'src' / 'tests'))
+    listed = re.findall(r'^\[\[test\]\]\s*\nname\s*=\s*"([^"]+)"', (ROOT / 'fpm.toml').read_text(), re.M)
+    missing = [f'{n} (not in fpm.toml)' for n in sorted(names - set(listed))]
+    missing += [f'{n} (in fpm.toml, not a test program)' for n in sorted(set(listed) - names)]
+    missing += [f'{n} (twice in fpm.toml)' for n in sorted({n for n in listed if listed.count(n) > 1})]
+    report('fpm', len(names), missing, verbose)
+
+
 def check_examples(text: str, verbose: bool) -> None:
     ex = DOCS / 'examples'
     srcs = sorted((ex / 'src').glob('*.F90')) if (ex / 'src').is_dir() else []
@@ -593,7 +604,7 @@ def check_start(verbose: bool) -> None:
     report('start', total, missing, verbose)
 
 
-CHECKS = ('public', 'modules', 'tests', 'examples', 'modes', 'scripts', 'redirects', 'pages', 'names', 'links',
+CHECKS = ('public', 'modules', 'tests', 'fpm', 'examples', 'modes', 'scripts', 'redirects', 'pages', 'names', 'links',
           'anchors', 'kernels', 'facts', 'start')
 
 
@@ -611,6 +622,7 @@ def main() -> int:
         'public': lambda: check_public(args.verbose),
         'modules': lambda: check_modules(text, args.verbose),
         'tests': lambda: check_tests(args.verbose),
+        'fpm': lambda: check_fpm(args.verbose),
         'examples': lambda: check_examples(text, args.verbose),
         'modes': lambda: check_modes(text, args.verbose),
         'scripts': lambda: check_scripts(text, args.verbose),
