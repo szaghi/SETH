@@ -1,0 +1,30 @@
+{
+ "_comment": "The numbers and names the infographics print (I2, I4, I5), in one place. scripts/check_docs.py (check 'facts') compares them with the repository: the test programs of src/tests, the fobos modes, the public names of seth, the verification ids, the compiler versions of docs/verification/index.md.",
+ "tests": 43,
+ "compilers": [
+  {"name": "gfortran", "version": "16.2", "tested": true, "modes": ["tests-gnu", "tests-gnu-debug", "tests-gnu-r4"],
+   "cells": {"host": ["yes", "debug and optimised"], "acc": ["no", ""], "omp": ["no", ""], "r4": ["yes", ""]}},
+  {"name": "nvfortran", "version": "26.9", "tested": true, "modes": ["tests-nvf", "tests-nvf-debug", "tests-nvf-r4", "tests-nvf-oac", "tests-nvf-omp", "tests-nvf-oac-r4"],
+   "cells": {"host": ["yes", "-fast"], "acc": ["yes", "RTX 4070, A30"], "omp": ["yes", "tests-nvf-omp"], "r4": ["yes", "CPU and GPU"]}},
+  {"name": "ifx", "version": "2026.2", "tested": true, "modes": ["tests-intel", "tests-intel-debug", "tests-intel-r4"],
+   "cells": {"host": ["yes", "debug and optimised"], "acc": ["no", ""], "omp": ["no", ""], "r4": ["yes", ""]}},
+  {"name": "amdflang", "version": "ROCm", "tested": false, "modes": ["tests-amd", "tests-amd-omp"],
+   "cells": {"host": ["wait", "tests-amd"], "acc": ["no", ""], "omp": ["wait", "MI300X"], "r4": ["no", ""]}}
+ ],
+ "pendingIssue": 9,
+ "ladder": [
+  {"ids": "0", "name": "Coefficients", "what": "derived in exact rational arithmetic, cross-checked against the papers, re-checked as compiled (generators --check)"},
+  {"ids": "C1–C7", "name": "Contracts", "what": "ADAM parity bit for bit · properties and mirror symmetry · golden values · device = host · positivity"},
+  {"ids": "A1–A5", "name": "Accuracy", "what": "design orders · critical points · whole-domain convergence · Euler · centred WENO"},
+  {"ids": "S1–S7", "name": "Shocks", "what": "Sod · Lax · 123 · Shu–Osher · Woodward–Colella blast · Burgers · composite profile"},
+  {"ids": "F1–F2", "name": "Spectral", "what": "modified wavenumber of every linear background · dispersion relation"},
+  {"ids": "H1–H3", "name": "Hybrids", "what": "sensors on static and flowing data · central fluxes · hybrids inside a solver"}
+ ],
+ "variants": {
+  "teno": {"5": ["teno5_opt", "teno5_az", "teno5_a"], "6": ["teno6_opt", "teno6_neno6"], "8": ["teno8_a"]},
+  "np": {"5": ["teno5_dr", "teno5_thinc", "teno5_st", "teno5_rbf", "teno5_rbf_dr"]}
+ },
+ "jsSuffixes": ["wr", "interp", "sym"],
+ "keepPe": [2, 4, 6, 8],
+ "sensors": ["sensor_lcr", "sensor_ren", "sensor_tau", "sensor_teno"]
+}

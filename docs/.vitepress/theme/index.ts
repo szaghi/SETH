@@ -5,11 +5,17 @@
 // drawn by docs/scripts/figure_theme.py, when it exists (dark-figures.data.ts), and stays a washi card otherwise
 // (custom.css). The verification catalog, cards and casts are styled in custom.css.
 import DefaultTheme from 'vitepress/theme'
-import { h, nextTick, watch } from 'vue'
+import { h, nextTick, watch, type App } from 'vue'
 import { onContentUpdated, useData, useRoute, withBase } from 'vitepress'
 import { pageRedirects } from './redirects'
 import { data as darkFigures } from './dark-figures.data'
 import './custom.css'
+import SethFace from './infographics/SethFace.vue'
+import SethFamily from './infographics/SethFamily.vue'
+import SethSolver from './infographics/SethSolver.vue'
+import SethTrust from './infographics/SethTrust.vue'
+import SethRuns from './infographics/SethRuns.vue'
+import SethScheme from './infographics/SethScheme.vue'
 
 // The twins are swapped on the client only, after the content is mounted (the server-rendered page always carries the
 // light figure, so hydration never mismatches): on every content update (first mount, route change) and theme change.
@@ -68,4 +74,17 @@ const Layout = {
   },
 }
 
-export default { extends: DefaultTheme, Layout }
+// The infographics of issue #10 (theme/infographics, colours from the tokens of custom.css), usable on any page as
+// <SethFace />, <SethFamily />, <SethSolver />, <SethTrust />, <SethRuns /> and <SethScheme /> (interactive).
+export default {
+  extends: DefaultTheme,
+  Layout,
+  enhanceApp({ app }: { app: App }) {
+    app.component('SethFace', SethFace)
+    app.component('SethFamily', SethFamily)
+    app.component('SethSolver', SethSolver)
+    app.component('SethTrust', SethTrust)
+    app.component('SethRuns', SethRuns)
+    app.component('SethScheme', SethScheme)
+  },
+}

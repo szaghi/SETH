@@ -21,11 +21,23 @@ Accuracy (the pages -> the code):
              or one of their families written with a placeholder (<N>, {3,5,7}, *)
   links      every image, internal link, include and snippet of a page resolves to a file
   anchors    every link to an anchor of a page (/page#anchor, ./page#anchor, #anchor) names one of its headings
+
+Infographics (docs/.vitepress/theme/infographics -> the code):
+  kernels    every entry of kernels.json (I6's table) is a pure subroutine of src/lib with that argument list and the
+             vp, vm bounds lo:hi (read from its declaration, through the parameters S or LO of its body); every
+             public seth_<kernel> of those families is in the table
+  facts      every number and name of facts.json: the test programs of src/tests, the compilers' fobos modes and
+             versions, the verification ids of the ladder, the variants, sensors and KEEP-PE orders as public names
+
+Pages under docs/_scratch (review pages, never committed) are not checked.
 """
 
 from __future__ import annotations
 
 import argparse
+import ast
+import json
+import operator
 import re
 import sys
 import unicodedata
@@ -35,6 +47,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / 'docs'
 PUBLIC = DOCS / 'public'
 LIB = ROOT / 'src' / 'lib'
+INFOGRAPHICS = DOCS / '.vitepress' / 'theme' / 'infographics'
 
 FAILURES: list[str] = []
 
@@ -52,7 +65,7 @@ def report(check: str, total: int, missing: list[str], verbose: bool) -> None:
 
 def pages(section: str | None = None) -> list[Path]:
     """Every hand-written page and included table, optionally of one section (its first path component)."""
-    skip = {'api', 'node_modules', '.vitepress', 'public', 'examples'}
+    skip = {'api', 'node_modules', '.vitepress', 'public', 'examples', '_scratch'}
     found = [p for p in DOCS.rglob('*.md') if not skip & set(p.relative_to(DOCS).parts) and p.name != 'ford.md']
     if section is not None:
         found = [p for p in found if p.relative_to(DOCS).parts[0] == section]
@@ -348,8 +361,165 @@ def check_anchors(verbose: bool) -> None:
     report('anchors', total, missing, verbose)
 
 
+def split_top(text: str) -> list[str]:
+    """The comma-separated items of a declaration, commas inside (), [] or (/ /) kept."""
+    items, depth, cur = [], 0, []
+    for ch in text:
+        if ch in '([':
+            depth += 1
+        elif ch in ')]':
+            depth -= 1
+        if ch == ',' and depth == 0:
+            items.append(''.join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    items.append(''.join(cur))
+    return items
+
+
+def integer_parameters(src: str) -> dict[str, str]:
+    """The scalar integer named constants of a source, NAME -> its expression (array constants skipped)."""
+    found: dict[str, str] = {}
+    for decl in re.findall(r'^\s*integer\s*(?:\(\s*\w+\s*\))?\s*,\s*parameter\s*::\s*(.*)$', strip_comments(src),
+                           re.M | re.I):
+        for item in split_top(decl):
+            m = re.match(r'\s*(\w+)\s*=\s*(.+?)\s*$', item)
+            if m:
+                found[m.group(1).upper()] = m.group(2)
+    return found
+
+
+OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul}
+
+
+def evaluate(expr: str, names: dict[str, str], depth: int = 0) -> int:
+    """An integer constant expression of the sources (literals with a kind suffix, + - *, named constants)."""
+    if depth > 10:
+        raise ValueError(f'{expr}: too deep')
+    tree = ast.parse(re.sub(r'(?<!\w)(\d+)_\w+', r'\1', expr.strip()), mode='eval')  # 3_I4P -> 3
+
+    def ev(node: ast.AST) -> int:
+        if isinstance(node, ast.Expression):
+            return ev(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, int):
+            return node.value
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
+            return -ev(node.operand) if isinstance(node.op, ast.USub) else ev(node.operand)
+        if isinstance(node, ast.BinOp) and type(node.op) in OPS:
+            return OPS[type(node.op)](ev(node.left), ev(node.right))
+        if isinstance(node, ast.Name) and node.id.upper() in names:
+            return evaluate(names[node.id.upper()], names, depth + 1)
+        raise ValueError(f'{expr}: cannot evaluate {ast.dump(node)}')
+
+    return ev(tree)
+
+
+def routine(name: str) -> tuple[list[str], str] | None:
+    """A pure subroutine of src/lib: its dummy arguments and its body, with the bodies it #includes."""
+    for f in sorted(LIB.glob('*.F90')):
+        src = f.read_text(encoding='utf-8')
+        m = re.search(rf'^\s*pure\s+subroutine\s+{name}\s*\(([^)]*)\)(.*?)^\s*end\s*subroutine\s+{name}\b', src,
+                      re.M | re.I | re.S)
+        if m:
+            body = m.group(2)
+            for inc in re.findall(r'^\s*#\s*include\s+"([^"]+)"', body, re.M):
+                if (LIB / inc).is_file():
+                    body += '\n' + (LIB / inc).read_text(encoding='utf-8')
+            return [a.strip().lower() for a in m.group(1).split(',') if a.strip()], body
+    return None
+
+
+def check_kernels(verbose: bool) -> None:
+    """I6's kernel table (kernels.json) against the sources: names, argument lists, the vp and vm bounds."""
+    table = json.loads((INFOGRAPHICS / 'kernels.json').read_text(encoding='utf-8'))
+    kernels = table['kernels']
+    names: dict[str, str] = {}
+    for f in sorted(LIB.glob('*.F90')):
+        names.update(integer_parameters(f.read_text(encoding='utf-8')))
+    missing = []
+    for k in kernels:
+        found = routine(f'seth_{k["name"]}')
+        if found is None:
+            missing.append(f'kernels.json: seth_{k["name"]} (no pure subroutine in src/lib)')
+            continue
+        args, body = found
+        if args != [a.lower() for a in k['args']]:
+            missing.append(f'kernels.json: seth_{k["name"]} args ({", ".join(k["args"])}), the source has ({", ".join(args)})')
+        local = {**names, **integer_parameters(body)}
+        for arr in ('vp', 'vm'):
+            decl = re.search(rf'intent\s*\(\s*in\s*\)\s*::\s*{arr}\s*\(\s*([^:()]+?)\s*:\s*([^()]+?)\s*\)', body, re.I)
+            if decl is None:
+                missing.append(f'kernels.json: seth_{k["name"]} (no declaration of {arr}(lo:hi))')
+                continue
+            try:
+                lo, hi = evaluate(decl.group(1), local), evaluate(decl.group(2), local)
+            except ValueError as err:
+                missing.append(f'kernels.json: seth_{k["name"]} {arr} bounds: {err}')
+                continue
+            if (lo, hi) != (k['lo'], k['hi']):
+                missing.append(f'kernels.json: seth_{k["name"]} {arr}({k["lo"]}:{k["hi"]}), the source has {arr}({lo}:{hi})')
+    # every public kernel of the table's families is in the table (a new scheme cannot be missing from I2 and I6)
+    family = re.compile(r'^seth_(weno\d_js|wenoz\d|weno\d_c|teno\d|linear\d)$', re.I)
+    listed = {f'seth_{k["name"]}' for k in kernels}
+    missing += [f'kernels.json: {n} (a public kernel not in the table)' for n in sorted(public_names())
+                if family.match(n) and n not in listed]
+    report('kernels', len(kernels), missing, verbose)
+
+
+def test_programs() -> list[Path]:
+    """The test programs the tests builds make: src/tests/seth_test_*.F90 and seth_vv_*.F90 with a program unit."""
+    tests = ROOT / 'src' / 'tests'
+    return [f for f in sorted(tests.glob('seth_test_*.F90')) + sorted(tests.glob('seth_vv_*.F90'))
+            if re.search(r'^\s*program\s+\w+', f.read_text(encoding='utf-8'), re.M | re.I)]
+
+
+def check_facts(verbose: bool) -> None:
+    """The numbers and names the infographics print (facts.json) against the repository."""
+    facts = json.loads((INFOGRAPHICS / 'facts.json').read_text(encoding='utf-8'))
+    kernels = json.loads((INFOGRAPHICS / 'kernels.json').read_text(encoding='utf-8'))['kernels']
+    modes, public = set(fobos_modes()), public_names()
+    verification = text_of(pages('verification'))
+    running = (DOCS / 'verification' / 'index.md').read_text(encoding='utf-8')
+    missing, total = [], 0
+
+    total += 1
+    count = len(test_programs())
+    if facts['tests'] != count:
+        missing.append(f'facts.json: tests {facts["tests"]}, src/tests has {count} test programs')
+
+    for c in facts['compilers']:
+        for mode in c['modes']:
+            total += 1
+            if mode not in modes:
+                missing.append(f'facts.json: {c["name"]} mode {mode} (not a fobos mode)')
+        if c['tested']:
+            total += 1
+            if f'{c["name"]} {c["version"]}' not in running:
+                missing.append(f'facts.json: "{c["name"]} {c["version"]}" (not the version docs/verification/index.md runs)')
+
+    for rung in facts['ladder']:
+        m = re.fullmatch(r'([A-Z])1[–-]\1?(\d+)', rung['ids'])
+        if m is None:
+            continue
+        letter, last = m.group(1), int(m.group(2))
+        total += 1
+        absent = [f'{letter}{i}' for i in range(1, last + 1) if not re.search(rf'\b{letter}{i}\b', verification)]
+        if absent:
+            missing.append(f'facts.json: ladder {rung["ids"]} ({", ".join(absent)} on no verification page)')
+        if re.search(rf'\b{letter}{last + 1}\b', verification):
+            missing.append(f'facts.json: ladder {rung["ids"]} ({letter}{last + 1} is on a verification page)')
+
+    named = [v for fam in facts['variants'].values() for vs in fam.values() for v in vs]
+    named += [f'{k["name"]}_{s}' for k in kernels if k['family'] == 'js' for s in facts['jsSuffixes']]
+    named += [f'keep_pe{n}' for n in facts['keepPe']] + facts['sensors']
+    total += len(named)
+    missing += [f'facts.json: seth_{n} (not a public name of seth)' for n in named if f'seth_{n}' not in public]
+    report('facts', total, missing, verbose)
+
+
 CHECKS = ('public', 'modules', 'tests', 'examples', 'modes', 'scripts', 'redirects', 'pages', 'names', 'links',
-          'anchors')
+          'anchors', 'kernels', 'facts')
 
 
 def main() -> int:
@@ -374,6 +544,8 @@ def main() -> int:
         'names': lambda: check_names(text, args.verbose),
         'links': lambda: check_links(args.verbose),
         'anchors': lambda: check_anchors(args.verbose),
+        'kernels': lambda: check_kernels(args.verbose),
+        'facts': lambda: check_facts(args.verbose),
     }
     for name in CHECKS:
         if name in only:
