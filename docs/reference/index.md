@@ -9,6 +9,8 @@ kinds `I4P`, `I8P`, `R4P`, `R8P` and `R_P` (from PENF). Each kernel's page gives
 its order, its parameters with their recommended constants, and a link to the [API](/api/) page that formal
 generates from the source comments.
 
+<SethFamily />
+
 ## What every kernel shares
 
 - **One face per call.** A kernel computes the states at the face $x_{i+1/2}$ from the cells around it, indexed by

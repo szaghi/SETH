@@ -1,9 +1,11 @@
 # Verification
 
+<SethTrust />
+
 Every capability of SETH is backed by a verification case: a Fortran program in `src/tests/` that runs the kernels
 and asserts the result against something it shares no code with, such as an exact solution, a fine reference, a
 published number, a theorem or a frozen copy of ADAM's former code. The same programs are the test suite
-(`bash scripts/run_tests.sh` runs all 40 (37 in single precision), on six compiler builds and on the GPU), and with `SETH_VV_DIR` set they run every scheme on the report
+(`bash scripts/run_tests.sh` runs all 43 (39 in single precision), on six compiler builds and on the GPU), and with `SETH_VV_DIR` set they run every scheme on the report
 grids and write the data from which these pages are drawn (`scripts/run_vv.sh`). The figures are real SETH results
 and can be regenerated after any change of the kernels.
 

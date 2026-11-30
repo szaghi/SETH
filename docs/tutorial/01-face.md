@@ -7,6 +7,8 @@ title: 1. One face by hand
 A SETH kernel computes the two states at **one face** $x_{i+1/2}$ from the cells around it. The cells are indexed by
 their offset from the face: cell 0 is left of it, cell 1 right of it. WENO5 reads six cells, `-2:3`.
 
+<SethFace />
+
 ## Smooth data
 
 The program fills the six cells with the cell averages of $\sin 2\pi x$, cells of width 0.02, the face at

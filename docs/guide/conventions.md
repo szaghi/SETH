@@ -1,5 +1,10 @@
 # Conventions
 
+A SETH kernel is the space part of a solver, one face at a time: the caller gathers the stencil, projects it if
+the system needs it, and turns the two states into a flux. This page fixes the shape of that call.
+
+<SethSolver />
+
 ## One face, two stencils
 
 Every SETH kernel computes the two states at **one face** from **two stencils**. Cells are indexed by their offset
