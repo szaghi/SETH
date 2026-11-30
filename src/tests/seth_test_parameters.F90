@@ -29,7 +29,7 @@ public :: TAU_FLOOR, TAU_ORDER_LOSS, CENTRAL_FLOOR_N, BURGERS_FLOOR_N, EULER_FLO
 public :: POS_RANGE_EXP, SMALL_STEP, AI_STEP_TOL, SENSOR_SCALES, SENSOR_FLOW_RATIO, CENTRED_ORDER_LOSS
 public :: NP_FLAGS_EPS, NP_TOL, NP_GUARD_SCALE, NP_OFFSET_TOL, NP_NOISE_FLOOR
 public :: MIRROR_AMPS, TOL_GOLDEN_WR_SYM, AI_STEP_TOL_SYM
-public :: CANCEL_OFFSETS, CANCEL_CTL, CANCEL_CTL_MIN, CANCEL_TOL_IS, CANCEL_TOL_STATE
+public :: CANCEL_OFFSETS, CANCEL_CTL, CANCEL_CTL_MIN, CANCEL_TOL_IS, CANCEL_TOL_STATE, SYM_ORDER_TOL
 public :: TOL_BOUNDS, TOL_THETA, TOL_PROPERTIES, TOL_X, TOL_ANTIDISSIPATION, TOL_TABLES, TOL_ADR, TOL_CONSERVATION
 
 #if defined _R_P_IS_R4P
@@ -99,6 +99,10 @@ real(R_P), parameter :: HENRICK_TOL = 1.7_R_P !< seth_test_critical_points: WENO
 real(R_P), parameter :: POINT_FLOOR = 20._R_P  !< The pointwise order tests (seth_test_weno_js_order, _wenoz, _teno,
                                               !< _linear): the floor of a face error, in eps (|g| < 2): 5 times R4P's
                                               !< plateau of a face value (4 eps, seth_test_interpolation).
+real(R_P), parameter :: SYM_ORDER_TOL = 0.2_R_P !< seth_test_weno_js_order: a _sym kernel's order against the plain
+                                             !< one's. R4P measures its orders on the pair just above the round-off
+                                             !< floor: WENO-7's right states 7.03 and 7.14 since the sums of squares
+                                             !< (issue #11), both above the design order's bound.
 real(R_P), parameter :: POINT_ORDER_LOSS = 0.8_R_P !< The pointwise order tests: order lost on the pairs above the
                                                 !< floor, which are pre-asymptotic (R8P has the same errors there).
                                                 !< Worst: WENO5-JS interpolation, minus state, 3.74 at the coarsest
@@ -248,6 +252,7 @@ real(R_P), parameter :: INTERP_CP_ORDER_LOSS = 0._R_P !< seth_test_interpolation
 logical,   parameter :: CP2_AZ_TANG = .true. !< seth_test_critical_points: TENO5-AZ held to Tang's 5 at the second-order point.
 real(R_P), parameter :: HENRICK_TOL = 0.5_R_P !< seth_test_critical_points: WENO-JS within 0.5 of Henrick's rates.
 real(R_P), parameter :: POINT_FLOOR = 2.e2_R_P !< The pointwise order tests: the floor of a face error, in eps.
+real(R_P), parameter :: SYM_ORDER_TOL = 0.05_R_P !< seth_test_weno_js_order: a _sym kernel's order against the plain one's.
 real(R_P), parameter :: POINT_ORDER_LOSS = 0._R_P !< The pointwise order tests: no order lost.
 real(R_P), parameter :: CENTRED_ORDER_LOSS = 0._R_P !< seth_test_weno_c: no order lost.
 integer,   parameter :: MP_NG = 7 !< seth_test_mp: the sin^4 grids N = 20 .. 1280.

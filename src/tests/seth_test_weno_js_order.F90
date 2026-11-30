@@ -7,9 +7,10 @@ program seth_test_weno_js_order
 !< halved from h0. Reconstruction from exact cell averages and interpolation from point values, both states
 !< (vp = vm = u).
 !< The observed order is taken on the finest pair of h whose errors stay above round-off (200 eps) and must reach
-!< 2S-1 - 0.5. The mirror-symmetric `_sym` kernels (issue #8) must reach it too, within 0.05 of the plain kernel's.
+!< 2S-1 - 0.5. The mirror-symmetric `_sym` kernels (issue #8) must reach it too, within SYM_ORDER_TOL of the plain
+!< kernel's (R8P 0.05; R4P 0.2, its orders taken on the pair just above the round-off floor).
 use seth
-use seth_test_parameters, only : ORDERS_AT_FLOOR_OK, POINT_FLOOR, POINT_ORDER_LOSS
+use seth_test_parameters, only : ORDERS_AT_FLOOR_OK, POINT_FLOOR, POINT_ORDER_LOSS, SYM_ORDER_TOL
 use seth_test_functions, only : gfun, gavg
 use seth_vv_report, only : vv_report, vv_open
 implicit none
@@ -58,7 +59,7 @@ do S=1, 5
          if (order < 2*S - 1 - 0.5_R_P - POINT_ORDER_LOSS .and. .not.(ORDERS_AT_FLOOR_OK .and. order < 0._R_P)) passed = .false.
          if (.not.sym) then
             plain(side,t) = order
-         elseif (abs(order - plain(side,t)) > 0.05_R_P) then
+         elseif (abs(order - plain(side,t)) > SYM_ORDER_TOL) then
             print '(A,F6.2)', '   ^ the _sym kernel''s order differs from the plain kernel''s: ', plain(side,t)
             passed = .false.
          endif
