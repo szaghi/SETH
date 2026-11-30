@@ -184,11 +184,16 @@ do id=1, NALL
       print '(A16,A,3ES10.2)', SCHEMES(id)%name, ': small step on 1, overshoot / jump: Ai, Ai on v - mean, mean-|v|: ', &
             x, c, worst
       if (c > 1.e-5_R_P) call fail('affine-invariant JS (mean subtracted): overshoot on a small step on an offset', c, x)
-      ! the descaler alone rests on the round-off of the expanded indicators: WENO-5 1.6e-6 (gfortran), 3.1e-4
-      ! (nvfortran, fused multiply-adds); asserted below 1e-3, the mean-subtracted form above to 1e-5
+      ! the descaler alone rests on the round-off of the indicators: with the expanded form WENO-5 1.6e-6 (gfortran),
+      ! 3.1e-4 (nvfortran, fused multiply-adds); with the sums of squares (issue #11) 2.2e-9 (gfortran); asserted below
+      ! AI_STEP_TOL, the mean-subtracted form above to 1e-5
       if (s == 3 .and. x > merge(AI_STEP_TOL_SYM, AI_STEP_TOL, index(SCHEMES(id)%name, '_sym') > 0)) &
          call fail('affine-invariant WENO-5: overshoot on a small step on an offset', x, c)
-      if (worst < 1.e-2_R_P) call fail('mean-|v| descaler unexpectedly ENO on a small step on an offset', x, worst)
+      ! the control, where eps swamps the step's indicators (SMALL_STEP^2 D_SCALE below eps/10): always in R8P; in R4P
+      ! (a step of 2^-13) WENO-7/9's integer forms (D_SCALE 240, 5040) lift their indicators above eps, and with the sums
+      ! of squares (issue #11) no cancellation of the offset hides them: the mean-|v| descaler is ENO there
+      if (worst < 1.e-2_R_P .and. SMALL_STEP**2*js_d_scale(s) < 0.1_R_P*SETH_WENO_JS_EPS) &
+         call fail('mean-|v| descaler unexpectedly ENO on a small step on an offset', x, worst)
    endif
    ! plain WENO-JS and the adaptive cutoffs with rmu = 1 (the papers' forms) are not scale invariant: data of magnitude
    ! 1e-4 is reconstructed differently from the same data at 1
@@ -211,6 +216,20 @@ if (.not.passed) error stop 'property test failed'
 print '(A)', 'seth_test_properties: ok'
 
 contains
+   pure function js_d_scale(s) result(d)
+   !< WENO<2s-1>_JS_D_SCALE: the indicator of unit-slope data of the WENO-JS tables of s candidates.
+   integer(I4P), intent(in) :: s
+   real(R_P)                :: d
+   select case(s)
+   case(4)
+      d = WENO7_JS_D_SCALE
+   case(5)
+      d = WENO9_JS_D_SCALE
+   case default
+      d = WENO5_JS_D_SCALE
+   endselect
+   endfunction js_d_scale
+
    subroutine fail(what, a, b)
    character(*), intent(in) :: what
    real(R_P),    intent(in) :: a, b

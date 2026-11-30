@@ -29,16 +29,19 @@ public :: TAU_FLOOR, TAU_ORDER_LOSS, CENTRAL_FLOOR_N, BURGERS_FLOOR_N, EULER_FLO
 public :: POS_RANGE_EXP, SMALL_STEP, AI_STEP_TOL, SENSOR_SCALES, SENSOR_FLOW_RATIO, CENTRED_ORDER_LOSS
 public :: NP_FLAGS_EPS, NP_TOL, NP_GUARD_SCALE, NP_OFFSET_TOL, NP_NOISE_FLOOR
 public :: MIRROR_AMPS, TOL_GOLDEN_WR_SYM, AI_STEP_TOL_SYM
-public :: CANCEL_OFFSETS, CANCEL_CTL, CANCEL_CTL_MIN
+public :: CANCEL_OFFSETS, CANCEL_CTL, CANCEL_CTL_MIN, CANCEL_TOL_IS, CANCEL_TOL_STATE
 public :: TOL_BOUNDS, TOL_THETA, TOL_PROPERTIES, TOL_X, TOL_ANTIDISSIPATION, TOL_TABLES, TOL_ADR, TOL_CONSERVATION
 
 #if defined _R_P_IS_R4P
 ! R4P: epsilon 1.2e-7, smallest normal 1.2e-38. Provisional (phase 4 measures): see the module's notes.
-character(*), parameter :: GOLDEN_FILE = 'src/tests/golden/seth_golden_r4_v5.txt' !< The R4P golden values.
+character(*), parameter :: GOLDEN_FILE = 'src/tests/golden/seth_golden_r4_v6.txt' !< The R4P golden values.
 real(R_P),    parameter :: CANCEL_OFFSETS(4) = [0._R_P, 1.e1_R_P, 1.e2_R_P, 1.e3_R_P] !< seth_test_cancellation's offsets C
                                                    !< on data of unit variation: up to C/eps = 1e10 (as 1e8 in R8P: 7e23).
 integer,      parameter :: CANCEL_CTL = 3              !< Its control offset (1e2): the raw form's error (19 relative
 real(R_P),    parameter :: CANCEL_CTL_MIN = 1.e-4_R_P  !< measured, gfortran), must exceed this.
+real(R_P),    parameter :: CANCEL_TOL_IS = 128._R_P   !< seth_test_cancellation, the sums of squares (#11 1.3): an
+                                                   !< indicator error at most this times eps (1 + |C|), in eps units.
+real(R_P),    parameter :: CANCEL_TOL_STATE = 64._R_P  !< Its states' error bound, in units of eps (1 + |C|).
 real(R_P),    parameter :: MIRROR_AMPS(4) = [1._R_P, 1.e-2_R_P, 1.e-4_R_P, 1.e-6_R_P] !< seth_test_mirror's noise
                                                    !< amplitudes on a ramp of slope 0.01: down to 8 ulps of 1.
 integer,      parameter :: GOLDEN_SCALE_EXP0 = -60 !< The golden file's scaled stencils: data times 2^-60 ..
@@ -147,6 +150,7 @@ real(R_P), parameter :: AI_STEP_TOL = 0.26_R_P !< seth_test_properties: the affi
                                              !< 1/step^2 makes O(1) in R4P, for any step whose square is below eps.
                                              !< Recorded + 5 %, so that a change shows. Subtracting the stencil's
                                              !< mean first stays ENO in R4P (the check at 1e-5 holds in both kinds).
+                                             !< Since #11 the indicators are sums of squares: 4.9e-4 (gfortran).
 real(R_P), parameter :: SENSOR_SCALES(5) = [1.e-3_R_P, 1.e-2_R_P, 1._R_P, 1.e3_R_P, 1.e6_R_P] !< seth_test_sensors:
                                              !< the scales a of a f + b. On the offset b = 100 (ulp 7.6e-6), R8P's
                                              !< a = 1e-6 leaves f below R4P's resolution, and 1e-5, 1e-4 (13 ulps)
@@ -206,11 +210,14 @@ real(R_P), parameter :: TOL_ADR             = 6.e-4_R_P !< Round-off: 1e-12 in u
 real(R_P), parameter :: TOL_CONSERVATION    = 6.e-5_R_P !< Round-off: 1e-13 in ulps.
 #else
 ! R8P: the values the suite was verified with.
-character(*), parameter :: GOLDEN_FILE = 'src/tests/golden/seth_golden_v10.txt' !< The R8P golden values.
+character(*), parameter :: GOLDEN_FILE = 'src/tests/golden/seth_golden_v11.txt' !< The R8P golden values.
 real(R_P),    parameter :: CANCEL_OFFSETS(4) = [0._R_P, 1.e2_R_P, 1.e4_R_P, 1.e8_R_P] !< seth_test_cancellation's offsets C
                                                    !< on data of unit variation (issue #11).
 integer,      parameter :: CANCEL_CTL = 3              !< Its control offset (1e4): the raw form's error (4e-4 relative
 real(R_P),    parameter :: CANCEL_CTL_MIN = 1.e-8_R_P  !< measured, gfortran), must exceed this (issue #11).
+real(R_P),    parameter :: CANCEL_TOL_IS = 128._R_P   !< seth_test_cancellation, the sums of squares (#11 1.3): an
+                                                   !< indicator error at most this times eps (1 + |C|), in eps units.
+real(R_P),    parameter :: CANCEL_TOL_STATE = 64._R_P  !< Its states' error bound, in units of eps (1 + |C|).
 real(R_P),    parameter :: MIRROR_AMPS(4) = [1._R_P, 1.e-3_R_P, 1.e-6_R_P, 1.e-9_R_P] !< seth_test_mirror's noise
                                                    !< amplitudes on a ramp of slope 0.01: down to 4500 ulps of 1.
 integer,      parameter :: GOLDEN_SCALE_EXP0 = -498 !< The golden file's scaled stencils: data times 2^-498 .. 2^96
@@ -255,7 +262,8 @@ real(R_P), parameter :: POS_RANGE_EXP = 8._R_P !< seth_test_positivity: densitie
 real(R_P), parameter :: SMALL_STEP = 1.e-7_R_P !< seth_test_properties: the small step on the offset 1.
 real(R_P), parameter :: AI_STEP_TOL_SYM = 1.e-3_R_P !< The same bound for weno5_js_sym (measured within it).
 real(R_P), parameter :: AI_STEP_TOL = 1.e-3_R_P !< seth_test_properties: the affine-invariant WENO-5's overshoot on it (1.6e-6
-                                              !< gfortran, 3.1e-4 nvfortran with fused multiply-adds).
+                                              !< gfortran, 3.1e-4 nvfortran with fused multiply-adds, with the expanded
+                                              !< indicators; 2.2e-9 gfortran with the sums of squares, #11).
 real(R_P), parameter :: SENSOR_SCALES(5) = [1.e-6_R_P, 1.e-3_R_P, 1._R_P, 1.e3_R_P, 1.e6_R_P] !< seth_test_sensors: the
                                               !< scales a of a f + b.
 real(R_P), parameter :: SENSOR_FLOW_RATIO = 3._R_P !< seth_vv_sensors: a cost hybrid's L1 at most 3 times the pure scheme's.

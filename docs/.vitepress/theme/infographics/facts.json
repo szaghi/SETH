@@ -1,6 +1,6 @@
 {
  "_comment": "The numbers and names the infographics print (I2, I4, I5), in one place. scripts/check_docs.py (check 'facts') compares them with the repository: the test programs of src/tests, the fobos modes, the public names of seth, the verification ids, the compiler versions of docs/verification/index.md.",
- "tests": 44,
+ "tests": 43,
  "compilers": [
   {"name": "gfortran", "version": "16.2", "tested": true, "modes": ["tests-gnu", "tests-gnu-debug", "tests-gnu-r4"],
    "cells": {"host": ["yes", "debug and optimised"], "acc": ["no", ""], "omp": ["no", ""], "r4": ["yes", ""]}},

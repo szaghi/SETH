@@ -23,7 +23,7 @@ the deleted one.
 | Properties | mirror ($v_m(m) = v_p(1-m)$), constant data, a jump of $10^{30}$ ($10^{16}$ in R4P) anywhere | |
 | ENO | a unit step at every cell boundary of the big stencil, both orientations: the worst value outside $[0, 1]$, against the upwind WENO-JS of the same $S$ | |
 | ADAM | 20000 random stencils per $S$, smooth and rough, magnitudes $10^{-6} \dots 10^{6}$, $r_\mu = 1$; ADAM's routine copied verbatim, and with its one D1 line corrected | [`seth_test_weno_c_adam.F90`](https://github.com/szaghi/SETH/blob/main/src/tests/seth_test_weno_c_adam.F90), [`seth_adam_reference.F90`](https://github.com/szaghi/SETH/blob/main/src/tests/seth_adam_reference.F90) |
-| Asserted | order $\ge 2S - 0.3$ (R4P: less `CENTRED_ORDER_LOSS`); mirror to WENO-JS's tolerance; constant data to 4 ulps; finite at the jump; overshoot at most the upwind scheme's $+ 10^{-3}$ ($+ \tfrac1{280}$ for $S = 4$, below); SETH equal to ADAM's corrected routine to $64\varepsilon$ of the data, and ADAM's routine as it is different on the left state | |
+| Asserted | order $\ge 2S - 0.3$ (R4P: less `CENTRED_ORDER_LOSS`); mirror to WENO-JS's tolerance; constant data to 4 ulps; finite at the jump; overshoot at most the upwind scheme's $+ 10^{-3}$ ($+ \tfrac1{280}$ for $S = 4$, below); SETH equal to ADAM's corrected routine to $256\varepsilon$ of the data (since issue #11: the reference keeps ADAM's expanded indicators, whose round-off, up to $80\varepsilon$ measured, reaches its states; smooth samples of slope at least 0.1), and ADAM's routine as it is different on the left state | |
 
 ## Program
 

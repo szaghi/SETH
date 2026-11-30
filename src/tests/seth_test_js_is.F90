@@ -7,6 +7,7 @@ module seth_test_js_is
 !< measures the indicators of v and v + C.
 use penf, only : I4P, R_P
 use seth_weno_js_tables
+use seth_weno_js_ldl_tables
 implicit none
 private
 public :: weno1_js_is, weno3_js_is, weno5_js_is, weno7_js_is, weno9_js_is
@@ -18,7 +19,8 @@ contains
    integer(I4P), parameter :: WEXP = 1_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO1_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO1_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO1_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO1_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO1_JS_DQ
 #define SETH_IS
 #include "../lib/seth_weno_js_body.INC"
 #undef SETH_IS
@@ -30,7 +32,8 @@ contains
    integer(I4P), parameter :: WEXP = 2_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO3_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO3_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO3_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO3_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO3_JS_DQ
 #define SETH_IS
 #include "../lib/seth_weno_js_body.INC"
 #undef SETH_IS
@@ -42,7 +45,8 @@ contains
    integer(I4P), parameter :: WEXP = 3_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO5_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO5_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO5_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO5_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO5_JS_DQ
 #define SETH_IS
 #include "../lib/seth_weno_js_body.INC"
 #undef SETH_IS
@@ -54,7 +58,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO7_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO7_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO7_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO7_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO7_JS_DQ
 #define SETH_IS
 #include "../lib/seth_weno_js_body.INC"
 #undef SETH_IS
@@ -66,7 +71,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO9_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO9_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO9_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO9_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO9_JS_DQ
 #define SETH_IS
 #include "../lib/seth_weno_js_body.INC"
 #undef SETH_IS

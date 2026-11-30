@@ -4,8 +4,9 @@ title: WENO-JS
 
 # WENO-JS
 
-Jiang and Shu's weighted ENO of order $2S-1$, for $S = 1$ to 5, extracted from ADAM and bitwise equal to ADAM's
-former kernels ([C1](/verification/contracts/adam-equivalence)), which ADAM replaced with these (ADAM issue 139).
+Jiang and Shu's weighted ENO of order $2S-1$, for $S = 1$ to 5, extracted from ADAM, which replaced its own kernels
+with these (ADAM issue 139); bitwise equal to ADAM's former kernels until their indicators became sums of squares
+([issue #11](https://github.com/szaghi/SETH/issues/11), [C1](/verification/contracts/adam-equivalence)).
 Module `seth_weno_js`; what the scheme is: [Schemes](/guide/schemes#weno-js-weno-1-3-5-7-9).
 
 ## Calls
@@ -66,6 +67,23 @@ Same scheme, same order, the same operations, and the same cost within noise (on
 once a compiler contracts multiply-adds (gfortran `-O3 -march=native`), on the left state too: they have their own
 golden lines ([C4](/verification/contracts/golden)).
 
+## Smoothness indicators
+
+Each candidate's indicator is Jiang and Shu's quadratic form in the stencil's values, $IS_k = \sum_{a,b} W_D(a,b,k)
+\,u_a u_b$ with $u_a = v(k-a)$ (`WENO<N>_JS_D`, Balsara & Shu's integer forms for WENO7/9). The kernels evaluate it as
+a sum of squares, the exact $LDL^T$ of that form (`seth_weno_js_ldl_tables`, generated and checked by
+`scripts/gen_weno_js_ldl.py`):
+
+$$ IS_k = \sum_{i=0}^{S-2} D_Q(i,k) \Big(\sum_{a=i}^{S-1} L(a,i,k)\, u_a\Big)^2, \qquad D_Q(i,k) > 0, $$
+
+the form of the WENO-Z and TENO kernels ([issue #11](https://github.com/szaghi/SETH/issues/11)). Every term is
+non-negative, and every inner sum annihilates constants, so the round-off grows with $|v|\,|\Delta v|$, not with
+$|v|^2$: on data large compared with its variation (a pressure of $10^4$ varying by 1) the expanded form's round-off
+reached the weights. `seth_test_cancellation` measures the indicators of $v + C$ against those of $v$
+([C2](/verification/contracts/properties#indicators-of-v-c-cancellation)): $4\times10^{-4}$ relative at $C = 10^4$ with
+the expanded form, $1.1\times10^{-10}$ with the sums of squares, and none negative where the expanded form gave
+39 535 negative indicators at $C = 10^8$. WENO-1 has one candidate, whose weight is 1: its indicator is 0.
+
 ## Constants
 
 | Constant | Value | Meaning |
@@ -98,7 +116,8 @@ magnitude of the data. With $r_\mu = 1/\mu$ the indicators are those of the data
 - `seth_weno_descaling` ($\mu$ the mean $|v|$) makes the result scale bitwise under $v \to 2^k v$, but fails for a
   small fluctuation on a large offset (a pressure, a density): $\mu$ is then the offset and the scheme oscillates;
 - `seth_weno_descaling_ai` ($\mu$ the mean deviation from the stencil's mean) ignores the offset too, up to the
-  round-off of the expanded indicators, which $\mu^{-2}$ amplifies: not enough for WENO7/9-JS;
+  indicators' round-off times $\mu^{-2}$: with the sums of squares (issue #11) that round-off is linear in the
+  offset, where the expanded form's was quadratic and defeated WENO7/9-JS;
 - the recommended use for data with an offset: subtract the stencil's mean from `vp` and `vm`, call the kernel with
   `seth_weno_descaling_ai`, add the mean back to the states (Wang & Don's Remark 2). No overshoot with any compiler,
   for one more pass over the stencil.

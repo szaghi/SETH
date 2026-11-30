@@ -2,6 +2,9 @@
 program seth_test_weno_js_adam
 !< SETH test: the WENO-JS kernels reproduce ADAM's former ones (seth_adam_reference, verbatim) on random stencils.
 !<
+!< Retired from the suite by issue #11 (D3 = C): the WENO-JS kernels evaluate their indicators as sums of squares since
+!< then. Kept as history; not built (notes/ is outside every build).
+!<
 !< Every scheme (S = 1..5), reconstruction and interpolation tables, Jiang-Shu and scale-invariant weights, smooth and
 !< rough stencils at magnitudes 1e-6..1e6: states, weights ratios and descaler compared with ADAM's on the same values
 !< (ADAM's rows: v(2,m) = vp(m), v(1,m) = vm(m+1)). A state's difference is measured against the magnitude of its data,

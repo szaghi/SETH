@@ -139,9 +139,11 @@ For WENO5 this gives the familiar $\beta_0 = \frac{13}{12}(\bar u_{i-2} - 2\bar 
 
 SETH derives every indicator from this definition in exact rational arithmetic. WENO-Z and TENO evaluate it as a sum
 of squares, $\beta_k = \sum_i D_i \big(\sum_a L_{ai} u_a\big)^2$ with $D_i \ge 0$ (an exact $LDL^T$), non-negative in
-floating point by construction. WENO-JS keeps ADAM's expanded form, whose WENO-7 and WENO-9 indicators are
-Balsara & Shu's (2000) integer forms: 240 and 5040 times the normalised ones (`WENO7_JS_D_SCALE`,
-`WENO9_JS_D_SCALE`).
+floating point by construction; so does WENO-JS since [issue #11](https://github.com/szaghi/SETH/issues/11), on ADAM's
+forms, whose WENO-7 and WENO-9 indicators are Balsara & Shu's (2000) integer forms: 240 and 5040 times the normalised
+ones (`WENO7_JS_D_SCALE`, `WENO9_JS_D_SCALE`). Each inner sum annihilates constants, so the round-off grows with
+$|u|\,|\Delta u|$; the expanded form $\sum_{a,b} B_{ab} u_a u_b$ adds terms of size $|u|^2$ and, on data large against
+its variation, its round-off reached the weights.
 
 ## WENO-JS: WENO-1/3/5/7/9
 
@@ -161,12 +163,12 @@ the Jiang–Shu weights, or the inverse of a magnitude of the data for scale-inv
   a density: $\mu$ is then the offset, $\varepsilon$ swamps the indicators, the weights become the linear ones and the
   scheme oscillates. `seth_weno_descaling_ai` takes $\mu$ = the mean deviation from the stencil's mean (Wang & Don 2022,
   Eq. (13)), so that the weights ignore the offset too. Measured on a step of height $10^{-7}$ on the offset 1: WENO5-JS
-  overshoots by 18% of the jump with the mean-$|v|$ descaler and by $1.6\cdot10^{-6}$ (gfortran) to $3\cdot10^{-4}$
-  (nvfortran, fused multiply-adds) with the affine-invariant one.
-  The descaler alone depends on that round-off, and for WENO7/9-JS it is not enough (0.2% to 5% overshoot by compiler):
-  their expanded integer-form indicators cancel the offset only to its round-off, which $\mu^{-2}$ amplifies.
+  overshoots by 18% of the jump with the mean-$|v|$ descaler and by $2.2\cdot10^{-9}$ with the affine-invariant one,
+  WENO7/9-JS by $2.2\cdot10^{-9}$ and $4.4\cdot10^{-9}$ (gfortran). The descaler alone depends on the indicators'
+  round-off on the offset, which $\mu^{-2}$ amplifies: with the expanded indicators (before issue #11) it was
+  $1.6\cdot10^{-6}$ to $3\cdot10^{-4}$ for WENO5-JS and 0.2% to 5% for WENO7/9-JS, by compiler.
   Subtracting the stencil's mean from the data first and adding it back to the states (Wang & Don's Remark 2) gives no
-  overshoot at all, with every compiler: that is the recommended use. The cost is one more pass over the
+  overshoot at all, with every compiler: still the recommended use. The cost is one more pass over the
   stencil: WENO5-JS with it 1.336 ns per face on the RTX 4070, with the mean-$|v|$ descaler 1.105.
 - **Range.** $(\varepsilon + \beta)^{w}$ overflows double precision near $|v| \sim 10^{77}$ (WENO-3), $10^{51}$
   (WENO-5), $10^{38}$ (WENO-7/9); with the descaler the limit is $|v| \sim 10^{150}$ ($\beta$ itself).
@@ -361,7 +363,8 @@ What it is, and what it is not:
 - **D1 fixed.** ADAM computed the left state's weights on the unshifted cells, one cell off (the audit's D1). SETH's
   upwind part is its WENO-JS kernel, which takes the face-offset stencil, so the fix is by construction;
   `seth_test_weno_c_adam` shows SETH equal to ADAM's routine (a frozen copy) with that one line corrected (to
-  $6\cdot10^{-16}$ of the data), and ADAM's as it is different on the left state for most random stencils.
+  $6\cdot10^{-16}$ of the data before issue #11; $1.8\cdot10^{-14}$ since, the reference's expanded indicators against
+  SETH's sums of squares), and ADAM's as it is different on the left state for most random stencils.
 - **The detector reads cells $i-1..i+2$ for every $S$.** WENO8-C's outer cells $i-3$ and $i+4$ are outside it: a step
   there leaves $\phi = 0$, and the central row's edge coefficient $-\tfrac3{840}$ passes, an overshoot of $\tfrac1{280}$
   of the jump. WENO6-C's edge coefficient $\tfrac1{60}$ is positive: a precursor of the jump inside the data's

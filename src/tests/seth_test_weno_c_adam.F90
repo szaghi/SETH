@@ -16,6 +16,11 @@ program seth_test_weno_c_adam
 !< weno_reconstruct_centered in ba37c4cb (ADAM issue 139). The reference is a frozen copy of the deleted routine, and
 !< seth_weno4/6/8_c have no caller in ADAM.
 !<
+!< Since issue #11 SETH's WENO-JS part evaluates its indicators as sums of squares and the reference the expanded
+!< form, whose round-off reaches the states: the smooth samples keep a slope of at least 0.1, and both comparisons with
+!< the reference are asserted to TOL_REF = 256 eps (up to 80 eps measured over seeds); D1's left states still differ
+!< beyond TOL = 64 eps.
+!<
 !< R8P only (ADAM's code is R8P): left out of the R4P builds (fobos [template-r4-tests] exclude).
 use seth
 use seth_test_rng, only : seed_rng
@@ -26,6 +31,8 @@ use seth_vv_report, only : vv_report, vv_open
 implicit none
 integer(I4P), parameter :: N = 20000_I4P !< Random stencils per scheme.
 real(R8P),    parameter :: TOL = 64._R8P*epsilon(1._R8P)
+real(R8P),    parameter :: TOL_REF = 256._R8P*epsilon(1._R8P) !< SETH against the reference (issue #11): its expanded
+                                                             !< indicators' round-off, up to 80 eps seen (WENO-7 forms).
 real(R8P), allocatable  :: a(:,:,:), p(:,:,:,:), d(:,:,:,:), c(:,:), v(:,:), vp(:), vm(:)
 real(R8P)               :: vr(2), vr0(2), rp, rm, x, scale, diff, diff_right, diff_left_max, vmax
 integer(I4P)            :: S, n_, m, nleft
@@ -44,7 +51,10 @@ do S=2, 4
       call random_number(x) ; scale = 10._R8P**(12._R8P*x - 6._R8P)
       call random_number(x)
       if (x < 0.5_R8P) then ! smooth: samples of a random quadratic
-         call random_number(x)
+         ! slope x in [0.1, 1): the reference evaluates ADAM's expanded indicators, which cancel to eps scale^2, against
+         ! the sums of squares of SETH's (issue #11); on a slope x their states differ by about 4 eps/x of the stencil
+         ! (4e-13 seen at x near 1e-3), so a flatter sample measures the reference's round-off, not the port
+         call random_number(x) ; x = 0.1_R8P + 0.9_R8P*x
          do m=1-S, S
             vp(m) = scale*(1._R8P + x*m + 0.1_R8P*x*m*m)
             vm(m) = scale*(2._R8P - x*m + 0.2_R8P*x*m*m)
@@ -66,7 +76,7 @@ do S=2, 4
    print '(A,I0,A,ES9.2,A,ES9.2,A,I0,A,I0,A,ES9.2,A)', 'S=', S, ': vs D1-fixed ', diff, '; vs ADAM as is: right ', &
          diff_right, ', left differs on ', nleft, ' of ', N, ' (max ', diff_left_max, ')'
    if (vv_report()) write(ur, '(I2,2ES12.4,2I7,ES12.4)') S, diff, diff_right, nleft, N, diff_left_max
-   if (diff > TOL .or. diff_right > TOL .or. nleft == 0) passed = .false.
+   if (diff > TOL_REF .or. diff_right > TOL_REF .or. nleft == 0) passed = .false.
 enddo
 if (vv_report()) close(ur)
 if (.not.passed) error stop 'SETH centred WENO differs from ADAM (D1 fixed) beyond round-off'

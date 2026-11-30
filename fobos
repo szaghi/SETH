@@ -345,7 +345,6 @@ cflags    = -c -acc -gpu=$GPU_CC -Minfo=accel
 lflags    = -acc -gpu=$GPU_CC
 # the R4P exclusions: ADAM's code
 exclude   = src/tests/seth_adam_reference.F90
-            src/tests/seth_test_weno_js_adam.F90
             src/tests/seth_test_central_adam.F90
             src/tests/seth_test_weno_c_adam.F90
             src/tests/seth_adam_seam_reference.F90
@@ -438,7 +437,7 @@ preproc = -D_R_P_IS_R4P
 # OpenMP-offload test builds (issue #9): the verbatim copies of ADAM's routines keep ADAM's `!$omp declare target` over
 # their named-constant tables, which an offload compiler rejects (nvfortran -mp=gpu, S-1079); the comparisons with
 # them are host checks, run by every other mode, so the offload modes leave them out as the R4P modes do
-exclude   = src/tests/seth_adam_reference.F90 src/tests/seth_test_weno_js_adam.F90 src/tests/seth_test_central_adam.F90 src/tests/seth_test_weno_c_adam.F90 src/tests/seth_adam_seam_reference.F90 src/tests/seth_test_weno6_point_adam.F90
+exclude   = src/tests/seth_adam_reference.F90 src/tests/seth_test_central_adam.F90 src/tests/seth_test_weno_c_adam.F90 src/tests/seth_adam_seam_reference.F90 src/tests/seth_test_weno6_point_adam.F90
 
 [template-r4-tests]
 template  = template-r4
@@ -446,7 +445,7 @@ template  = template-r4
 preproc   = -D_R_P_IS_R4P -DFUNDAL_NO_MPI
 build_dir = exe-r4/
 # ADAM's code and the comparisons with it are R8P only (scripts/check_literals.py reads this list too)
-exclude   = src/tests/seth_adam_reference.F90 src/tests/seth_test_weno_js_adam.F90 src/tests/seth_test_central_adam.F90 src/tests/seth_test_weno_c_adam.F90 src/tests/seth_adam_seam_reference.F90 src/tests/seth_test_weno6_point_adam.F90
+exclude   = src/tests/seth_adam_reference.F90 src/tests/seth_test_central_adam.F90 src/tests/seth_test_weno_c_adam.F90 src/tests/seth_adam_seam_reference.F90 src/tests/seth_test_weno6_point_adam.F90
 
 [template-r4-bench]
 template  = template-r4

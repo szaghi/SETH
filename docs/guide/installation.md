@@ -82,11 +82,11 @@ include directory (SELAH's kernels include `fundal.H`) and `-DFUNDAL_NO_MPI`.
 | `static-nvf`, `shared-nvf` | the library with nvfortran: `lib/nvf/{static,shared}/` |
 | `static-intel`, `shared-intel` | the library with ifx: `lib/intel/{static,shared}/` |
 | `static-gnu-r4`, `shared-gnu-r4`, `static-nvf-r4`, `shared-nvf-r4`, `static-intel-r4`, `shared-intel-r4` | the single-precision library `libseth_r4.{a,so}` in `lib/<compiler>/{static,shared}-r4/` |
-| `tests-gnu`, `tests-nvf`, `tests-intel` | the 44 test programs, optimised, in `exe/` |
-| `tests-gnu-debug`, `tests-nvf-debug`, `tests-intel-debug` | the 44 test programs with every runtime check on |
+| `tests-gnu`, `tests-nvf`, `tests-intel` | the 43 test programs, optimised, in `exe/` |
+| `tests-gnu-debug`, `tests-nvf-debug`, `tests-intel-debug` | the 43 test programs with every runtime check on |
 | `tests-gnu-coverage` | the test programs with coverage instrumentation (`fobis rule --ex makecoverage`) |
 | `tests-gnu-r4`, `tests-gnu-debug-r4`, `tests-nvf-r4`, `tests-intel-r4` | the 40 single-precision test programs in `exe-r4/` (ADAM's R8P code and the comparisons with it left out) |
-| `tests-nvf-oac` | the 44 test programs with OpenACC, on the GPU of compute capability `$GPU_CC` |
+| `tests-nvf-oac` | the 43 test programs with OpenACC, on the GPU of compute capability `$GPU_CC` |
 | `tests-nvf-oac-r4` | the 40 single-precision test programs with OpenACC, in `exe-r4/` |
 | `tests-nvf-omp` | the 40 test programs with OpenMP offload (ADAM's copies left out: their declare-target tables do not compile for a device); run with `OMP_TARGET_OFFLOAD=MANDATORY` |
 | `tests-amd`, `tests-amd-omp` | the test programs with amdflang, on the host and with OpenMP offload to the AMD GPU `$GPU_ARCH`; not run yet ([#9](https://github.com/szaghi/SETH/issues/9)) |
@@ -130,12 +130,12 @@ SETH = { git = "https://github.com/szaghi/SETH", branch = "main" }
 From the repository root, after `fobis fetch`:
 
 ```bash
-fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 44/44 passed
+fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 43/43 passed
 fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # 40/40 passed
 ```
 
 `scripts/run_tests.sh` runs every program of `exe/` (or of `--exe-dir`) and prints `PASS` or `FAIL` for each, then
-the count. On a GPU, `fobis build --mode tests-nvf-oac` runs the same 44 programs with the kernels on the device;
+the count. On a GPU, `fobis build --mode tests-nvf-oac` runs the same 43 programs with the kernels on the device;
 `tests-nvf-omp` builds 40, run with `OMP_TARGET_OFFLOAD=MANDATORY bash scripts/run_tests.sh`.
 
 ```bash

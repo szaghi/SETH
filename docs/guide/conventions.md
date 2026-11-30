@@ -90,8 +90,9 @@ The mapping is
 
 $$ v(2,m) = v_p(m),\qquad v(1,m) = v_m(m+1),\qquad m = 1-S,\dots,S-1, $$
 
-and SETH's WENO-JS kernels return ADAM's values bitwise (`seth_test_weno_js_adam`, against a frozen copy of those
-kernels).
+and SETH's WENO-JS kernels returned ADAM's values bitwise until issue #11 (`seth_test_weno_js_adam`, against a frozen
+copy of those kernels, now retired to `notes/retired/`): since then the smoothness indicators are sums of squares, the
+same values to round-off without the raw form's cancellation.
 
 ---
 

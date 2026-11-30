@@ -17,6 +17,7 @@ module seth_weno_js
 !< it); the two differ by round-off (states 1e-16..1e-10 relative, weights ratios up to 1e-8).
 use penf, only : I4P, R_P
 use seth_weno_js_tables
+use seth_weno_js_ldl_tables
 implicit none
 private
 public :: SETH_WENO_JS_EPS
@@ -70,7 +71,8 @@ contains
    integer(I4P), parameter :: WEXP = 1_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO1_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO1_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO1_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO1_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO1_JS_DQ
 #include "seth_weno_js_body.INC"
    endsubroutine seth_weno1_js
 
@@ -80,7 +82,8 @@ contains
    integer(I4P), parameter :: WEXP = 1_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO1_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO1_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO1_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO1_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO1_JS_DQ
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
 #undef SETH_MIRROR
@@ -92,7 +95,8 @@ contains
    integer(I4P), parameter :: WEXP = 1_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO1_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO1_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO1_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO1_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO1_JS_DQ
 #define SETH_WR
 #include "seth_weno_js_body.INC"
 #undef SETH_WR
@@ -104,7 +108,8 @@ contains
    integer(I4P), parameter :: WEXP = 1_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO1_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO1_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO1_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO1_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO1_JS_DQ
 #define SETH_WR
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
@@ -118,7 +123,8 @@ contains
    integer(I4P), parameter :: WEXP = 1_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO1_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO1_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO1_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO1_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO1_JS_DQ
 #include "seth_weno_js_body.INC"
    endsubroutine seth_weno1_js_interp
 
@@ -128,7 +134,8 @@ contains
    integer(I4P), parameter :: WEXP = 1_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO1_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO1_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO1_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO1_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO1_JS_DQ
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
 #undef SETH_MIRROR
@@ -140,7 +147,8 @@ contains
    integer(I4P), parameter :: WEXP = 1_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO1_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO1_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO1_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO1_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO1_JS_DQ
 #define SETH_WR
 #include "seth_weno_js_body.INC"
 #undef SETH_WR
@@ -152,7 +160,8 @@ contains
    integer(I4P), parameter :: WEXP = 1_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO1_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO1_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO1_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO1_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO1_JS_DQ
 #define SETH_WR
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
@@ -166,7 +175,8 @@ contains
    integer(I4P), parameter :: WEXP = 2_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO3_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO3_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO3_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO3_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO3_JS_DQ
 #include "seth_weno_js_body.INC"
    endsubroutine seth_weno3_js
 
@@ -176,7 +186,8 @@ contains
    integer(I4P), parameter :: WEXP = 2_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO3_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO3_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO3_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO3_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO3_JS_DQ
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
 #undef SETH_MIRROR
@@ -188,7 +199,8 @@ contains
    integer(I4P), parameter :: WEXP = 2_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO3_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO3_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO3_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO3_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO3_JS_DQ
 #define SETH_WR
 #include "seth_weno_js_body.INC"
 #undef SETH_WR
@@ -200,7 +212,8 @@ contains
    integer(I4P), parameter :: WEXP = 2_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO3_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO3_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO3_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO3_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO3_JS_DQ
 #define SETH_WR
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
@@ -214,7 +227,8 @@ contains
    integer(I4P), parameter :: WEXP = 2_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO3_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO3_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO3_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO3_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO3_JS_DQ
 #include "seth_weno_js_body.INC"
    endsubroutine seth_weno3_js_interp
 
@@ -224,7 +238,8 @@ contains
    integer(I4P), parameter :: WEXP = 2_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO3_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO3_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO3_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO3_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO3_JS_DQ
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
 #undef SETH_MIRROR
@@ -236,7 +251,8 @@ contains
    integer(I4P), parameter :: WEXP = 2_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO3_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO3_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO3_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO3_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO3_JS_DQ
 #define SETH_WR
 #include "seth_weno_js_body.INC"
 #undef SETH_WR
@@ -248,7 +264,8 @@ contains
    integer(I4P), parameter :: WEXP = 2_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO3_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO3_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO3_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO3_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO3_JS_DQ
 #define SETH_WR
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
@@ -262,7 +279,8 @@ contains
    integer(I4P), parameter :: WEXP = 3_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO5_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO5_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO5_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO5_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO5_JS_DQ
 #include "seth_weno_js_body.INC"
    endsubroutine seth_weno5_js
 
@@ -272,7 +290,8 @@ contains
    integer(I4P), parameter :: WEXP = 3_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO5_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO5_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO5_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO5_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO5_JS_DQ
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
 #undef SETH_MIRROR
@@ -284,7 +303,8 @@ contains
    integer(I4P), parameter :: WEXP = 3_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO5_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO5_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO5_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO5_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO5_JS_DQ
 #define SETH_WR
 #include "seth_weno_js_body.INC"
 #undef SETH_WR
@@ -296,7 +316,8 @@ contains
    integer(I4P), parameter :: WEXP = 3_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO5_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO5_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO5_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO5_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO5_JS_DQ
 #define SETH_WR
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
@@ -310,7 +331,8 @@ contains
    integer(I4P), parameter :: WEXP = 3_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO5_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO5_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO5_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO5_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO5_JS_DQ
 #include "seth_weno_js_body.INC"
    endsubroutine seth_weno5_js_interp
 
@@ -320,7 +342,8 @@ contains
    integer(I4P), parameter :: WEXP = 3_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO5_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO5_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO5_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO5_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO5_JS_DQ
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
 #undef SETH_MIRROR
@@ -332,7 +355,8 @@ contains
    integer(I4P), parameter :: WEXP = 3_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO5_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO5_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO5_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO5_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO5_JS_DQ
 #define SETH_WR
 #include "seth_weno_js_body.INC"
 #undef SETH_WR
@@ -344,7 +368,8 @@ contains
    integer(I4P), parameter :: WEXP = 3_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO5_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO5_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO5_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO5_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO5_JS_DQ
 #define SETH_WR
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
@@ -358,7 +383,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO7_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO7_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO7_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO7_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO7_JS_DQ
 #include "seth_weno_js_body.INC"
    endsubroutine seth_weno7_js
 
@@ -368,7 +394,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO7_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO7_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO7_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO7_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO7_JS_DQ
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
 #undef SETH_MIRROR
@@ -380,7 +407,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO7_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO7_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO7_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO7_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO7_JS_DQ
 #define SETH_WR
 #include "seth_weno_js_body.INC"
 #undef SETH_WR
@@ -392,7 +420,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO7_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO7_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO7_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO7_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO7_JS_DQ
 #define SETH_WR
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
@@ -406,7 +435,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO7_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO7_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO7_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO7_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO7_JS_DQ
 #include "seth_weno_js_body.INC"
    endsubroutine seth_weno7_js_interp
 
@@ -416,7 +446,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO7_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO7_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO7_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO7_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO7_JS_DQ
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
 #undef SETH_MIRROR
@@ -428,7 +459,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO7_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO7_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO7_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO7_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO7_JS_DQ
 #define SETH_WR
 #include "seth_weno_js_body.INC"
 #undef SETH_WR
@@ -440,7 +472,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO7_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO7_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO7_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO7_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO7_JS_DQ
 #define SETH_WR
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
@@ -454,7 +487,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO9_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO9_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO9_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO9_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO9_JS_DQ
 #include "seth_weno_js_body.INC"
    endsubroutine seth_weno9_js
 
@@ -464,7 +498,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO9_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO9_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO9_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO9_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO9_JS_DQ
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
 #undef SETH_MIRROR
@@ -476,7 +511,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO9_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO9_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO9_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO9_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO9_JS_DQ
 #define SETH_WR
 #include "seth_weno_js_body.INC"
 #undef SETH_WR
@@ -488,7 +524,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO9_JS_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO9_JS_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO9_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO9_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO9_JS_DQ
 #define SETH_WR
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
@@ -502,7 +539,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO9_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO9_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO9_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO9_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO9_JS_DQ
 #include "seth_weno_js_body.INC"
    endsubroutine seth_weno9_js_interp
 
@@ -512,7 +550,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO9_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO9_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO9_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO9_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO9_JS_DQ
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"
 #undef SETH_MIRROR
@@ -524,7 +563,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO9_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO9_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO9_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO9_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO9_JS_DQ
 #define SETH_WR
 #include "seth_weno_js_body.INC"
 #undef SETH_WR
@@ -536,7 +576,8 @@ contains
    integer(I4P), parameter :: WEXP = 4_I4P
    real(R_P),    parameter :: WA(1:2,0:S-1) = WENO9_JS_INTERP_A
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO9_JS_INTERP_P
-   real(R_P),    parameter :: WD(0:S-1,0:S-1,0:S-1) = WENO9_JS_D
+   real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO9_JS_L
+   real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO9_JS_DQ
 #define SETH_WR
 #define SETH_MIRROR
 #include "seth_weno_js_body.INC"

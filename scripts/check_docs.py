@@ -274,6 +274,7 @@ def check_names(text: str, verbose: bool) -> None:
         known |= {n.lower() for n in programs(ROOT / 'src' / d)}
         known |= {f.stem.lower() for f in (ROOT / 'src' / d).glob('*.F90')}
     known |= {n.lower() for n in programs(DOCS / 'examples' / 'src')}
+    known |= {f.stem.lower() for f in (ROOT / 'notes' / 'retired').glob('*.F90')}  # retired tests, kept as history
     known |= {f.stem.lower() for f in (ROOT / 'src' / 'tests' / 'golden').glob('*')}
     known |= {f.stem.lower() for f in (ROOT / 'scripts').glob('*')} | {f.stem.lower() for f in (DOCS / 'scripts').glob('*')}
     known |= {f.stem.lower() for f in LIB.glob('*.INC')}

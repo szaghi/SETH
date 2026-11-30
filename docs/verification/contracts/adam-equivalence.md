@@ -2,9 +2,16 @@
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| C1 | Contracts | C | CPU (gfortran, nvfortran, ifx; debug and optimised) | no | `seth_test_weno_js_adam`, `seth_test_weno6_point_adam` |
+| C1 | Contracts | C | CPU (gfortran, nvfortran, ifx; debug and optimised) | no | `seth_test_weno6_point_adam` |
 
 ## Case and scope
+
+**Retired for WENO-JS (issue #11, D3 = C, 2026-11-30).** The WENO-JS kernels now evaluate their smoothness indicators
+as sums of squares (the exact $LDL^T$ of ADAM's quadratic forms), so they no longer return ADAM's values bit for bit
+where the raw form's round-off reached the weights (large data with a small variation). The migration this contract
+guarded (ADAM issue 139) is complete and the goldens carry the regression; `seth_test_weno_js_adam` left the suite
+and stays as history in `notes/retired/`. The record below is the contract as it held until then.
+
 
 SETH's WENO-JS kernels are extracted from ADAM, and ADAM calls them (milestone M3, ADAM issue 139): FLUME on the CPU
 and with OpenACC, PRISM's CPU backend and RIPPLE (ADAM commits dede5114, 73ac233a, b1683349, b4398d8c), with every

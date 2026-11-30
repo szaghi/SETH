@@ -26,12 +26,16 @@ per kind ([Kinds and constants](/reference/kinds)).
 
 ## Where R4P stops
 
-- **Range.** The smoothness indicators are quadratic in the data: data above about $10^{19}$ overflow them, about
-  $3\cdot10^{15}$ for WENO9-JS (its integer coefficients reach $2.5\cdot10^6$, and the indicators are computed on the
-  raw data, before any descaler).
-- **Cancellation.** The expanded WENO-JS indicator cancels to about $10^{-7} v^2$: data with a large mean need the
-  descaler `rmu`; the affine-invariant descaler `seth_weno_descaling_ai` alone does not keep WENO-JS ENO on a small
-  step over a large offset; subtract the stencil's mean first (Wang & Don).
+- **Range.** The smoothness indicators are quadratic in the data: without a descaler data above about $10^{19}$
+  overflow them, about $3\cdot10^{15}$ for WENO9-JS (its integer coefficients reach $2.5\cdot10^6$). The WENO-JS
+  kernels square the descaled factors ($r_\mu$ applied before the square, issue #11): with a descaler the range is
+  the data's own.
+- **Cancellation.** The WENO-JS indicators are sums of squares (issue #11): their round-off is about $10^{-7}|v|\,
+  |\Delta v|$, where the expanded form's was $10^{-7} v^2$ (`seth_test_cancellation`: an indicator error of $70\,
+  \varepsilon(1 + |C|)$ at most on offsets $C$ up to $10^3$, where the expanded form's reached $2\cdot10^{3}$ relative).
+  The affine-invariant descaler alone now keeps WENO-JS ENO on a small step ($2^{-13}$) over the offset 1 to
+  $4.9\cdot10^{-4}$ of the step (it overshot by 0.25 before); subtracting the stencil's mean first (Wang & Don) still
+  gives 0.
 - **Order.** A scheme of order 6 or more reaches R4P's round-off within the first refinements of a smooth problem
   (a derivative's error near $10^{-5}$ on 20 to 640 points): its design order cannot be observed, only that it
   converged as far as R4P allows. On the coarser grids, above that floor, the errors equal R8P's, so the orders

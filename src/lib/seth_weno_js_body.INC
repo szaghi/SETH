@@ -1,5 +1,6 @@
    ! Body of a WENO-JS kernel of SETH, included by every routine of seth_weno_js after it declares the named constants
-   ! of its scheme: S (candidates, of width S), WA(1:2,0:S-1), WP(1:2,0:S-1,0:S-1), WD(0:S-1,0:S-1,0:S-1), WEXP.
+   ! of its scheme: S (candidates, of width S), WA(1:2,0:S-1), WP(1:2,0:S-1,0:S-1), WL(0:S-1,0:S-1,0:S-1),
+   ! WDQ(0:S-1,0:S-1) (the smoothness indicators as sums of squares, seth_weno_js_ldl_tables), WEXP.
    ! With SETH_WR defined, the routine also returns the weights ratio of each state.
    !
    ! Stencil convention: cells by their offset from the face i+1/2 (cell 0 left of it, cell 1 right of it); vp holds
@@ -11,8 +12,8 @@
    ! read row 2 of the tables: the right state is the left state's arithmetic on the mirrored values, so a stencil and
    ! its mirror image give the swapped states and weights ratios bit for bit. ADAM's order (the default) sums the
    ! image's candidates in the reverse order: its ratios differ from the image's by up to 1e-8 relative.
-   ! With SETH_IS defined (test code: seth_test_js_is), the routine also returns the smoothness indicators of each state,
-   ! isp(k) and ism(k); no library kernel defines it.
+   ! With SETH_IS defined (test code: seth_test_js_is), the routine also returns the smoothness indicators of each state
+   ! times rmu^2, isp(k) and ism(k); no library kernel defines it.
    real(R_P), intent(in)  :: vp(1-S:S) !< Values reconstructed with a left bias (cells 1-S..S-1 used).
    real(R_P), intent(in)  :: vm(1-S:S) !< Values reconstructed with a right bias (cells 2-S..S used).
    real(R_P), intent(in)  :: eps       !< Regulariser of the smoothness indicators.
@@ -30,14 +31,15 @@
 #endif
    real(R_P)              :: v(1:2,1-S:S-1) !< Stencils, ADAM's rows.
    real(R_P)              :: q(1:2,0:S-1)   !< Candidate reconstructions.
-   real(R_P)              :: is(1:2,0:S-1)  !< Smoothness indicators.
+   real(R_P)              :: is(1:2,0:S-1)  !< Smoothness indicators times rmu^2.
    real(R_P)              :: al(1:2,0:S-1)  !< Non-normalised weights.
    real(R_P)              :: al_tot(1:2)    !< Sum of the non-normalised weights.
    real(R_P)              :: w(1:2,0:S-1)   !< Weights.
    real(R_P)              :: r(1:2)         !< Reconstructed states, ADAM's rows.
    real(R_P)              :: b, bp          !< Denominator base and its power.
+   real(R_P)              :: t(1:2)         !< A factor of an indicator, both rows.
 #ifdef _R_P_IS_R4P
-   real(R_P)              :: bb(1:2,0:S-1)  !< |eps + IS rmu^2| (R4P weights).
+   real(R_P)              :: bb(1:2,0:S-1)  !< |eps + IS rmu^2| (R4P weights; is holds IS rmu^2).
    real(R_P)              :: bmin(1:2)      !< Its smallest value per state.
 #endif
    integer(I4P)           :: m, s1, s2, s3, f
@@ -77,14 +79,30 @@
          enddo
       enddo
    enddo
-   ! smoothness indicators
+   ! smoothness indicators as sums of squares (issue #11): IS_k = sum_{i<S-1} WDQ(i,k) (sum_{a>=i} WL(a,i,k) v(k-a))^2,
+   ! the exact LDL^T of the quadratic form (seth_weno_js_ldl_tables). Every term is >= 0 and every factor annihilates
+   ! constants, so the round-off is linear in |v|: the raw form sum WD v v added terms of size |v|^2 and its round-off
+   ! reached the weights on data large compared with its variation (a 1e6 amplification in ADAM's MV-15 blast). The
+   ! inverse descaler multiplies each factor before it is squared, is = IS rmu^2: the squares are those of the descaled
+   ! data, so data far from 1 (1e-25 in R4P) neither underflows nor overflows them when rmu is its inverse magnitude;
+   ! with rmu = 1 the multiplication is exact. Both rows run the same operations in the same order (the mirror
+   ! symmetry of the _sym kernels, issue #8).
    do s1=0, S-1
       do f=1, 2
          is(f,s1) = 0._R_P
-         do s2=0, S-1
-            do s3=0, S-1
-               is(f,s1) = is(f,s1) + WD(s3,s2,s1)*v(f,s1-s3)*v(f,s1-s2)
+      enddo
+      do s2=0, S-2
+         do f=1, 2
+            t(f) = 0._R_P
+         enddo
+         do s3=s2, S-1
+            do f=1, 2
+               t(f) = t(f) + WL(s3,s2,s1)*v(f,s1-s3)
             enddo
+         enddo
+         do f=1, 2
+            t(f) = t(f)*rmu
+            is(f,s1) = is(f,s1) + WDQ(s2,s1)*(t(f)*t(f))
          enddo
       enddo
    enddo
@@ -97,7 +115,7 @@
    do f=1, 2
       bmin(f) = huge(1._R_P)
       do s1=0, S-1
-         bb(f,s1) = max(abs(eps + is(f,s1)*rmu*rmu), tiny(1._R_P))
+         bb(f,s1) = max(abs(eps + is(f,s1)), tiny(1._R_P))
          bmin(f) = min(bmin(f), bb(f,s1))
       enddo
    enddo
@@ -107,7 +125,7 @@
 #else
    do s1=0, S-1
       do f=1, 2
-         b = eps + is(f,s1)*rmu*rmu
+         b = eps + is(f,s1)
 #endif
          select case(WEXP)
          case(1)

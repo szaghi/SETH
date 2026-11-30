@@ -18,15 +18,16 @@ program seth_test_cancellation
 !< against the library kernels', so they are the kernels.
 !<
 !< LDL_FORM selects what is asserted: .false. (the raw form, before #11 1.3) asserts the control, that the test sees the
-!< defect (an indicator error above CANCEL_CTL_MIN at the offset CANCEL_OFFSETS(CANCEL_CTL)); .true. asserts the bounds
-!< CANCEL_TOL_IS (per offset), CANCEL_TOL_STATE and no negative indicator.
+!< defect (an indicator error above CANCEL_CTL_MIN at the offset CANCEL_OFFSETS(CANCEL_CTL)); .true. (the kernels since
+!< #11 1.3) asserts the sums of squares' bounds: the indicator error at most CANCEL_TOL_IS eps (1 + |C|) (linear in C,
+!< where the raw form's grew as C^2), the states' at most CANCEL_TOL_STATE, and no negative indicator.
 use penf, only : I4P, R_P
 use seth
 use seth_test_js_is,      only : weno1_js_is, weno3_js_is, weno5_js_is, weno7_js_is, weno9_js_is
-use seth_test_parameters, only : CANCEL_OFFSETS, CANCEL_CTL, CANCEL_CTL_MIN
+use seth_test_parameters, only : CANCEL_OFFSETS, CANCEL_CTL, CANCEL_CTL_MIN, CANCEL_TOL_IS, CANCEL_TOL_STATE
 use seth_test_rng,        only : seed_rng
 implicit none
-logical,      parameter :: LDL_FORM = .false. !< The indicators' form whose bounds are asserted (see above).
+logical,      parameter :: LDL_FORM = .true.  !< The indicators' form whose bounds are asserted (see above).
 integer(I4P), parameter :: NSTEN = 2000_I4P   !< Stencils per kind (smooth, rough).
 integer(I4P), parameter :: NOFF = size(CANCEL_OFFSETS, kind=I4P)
 real(R_P)               :: err_is(2:5,NOFF), err_st(1:5,NOFF), ctl
@@ -51,7 +52,15 @@ do j=1, NOFF
 enddo
 ctl = maxval(err_is(:,CANCEL_CTL))
 if (LDL_FORM) then
-   error stop 'seth_test_cancellation: the LDL bounds are asserted from #11 1.3 on'
+   do j=1, NOFF
+      if (.not.(maxval(err_is(:,j)) <= CANCEL_TOL_IS*epsilon(1._R_P)*(1._R_P + abs(CANCEL_OFFSETS(j))))) &
+         call fail('an indicator moved by more than CANCEL_TOL_IS eps (1 + |C|) of the indicators')
+      if (.not.(maxval(err_st(:,j)) <= CANCEL_TOL_STATE)) call fail('a state moved by more than CANCEL_TOL_STATE eps (1 + |C|)')
+   enddo
+   if (sum(nneg) > 0) call fail('a negative indicator')
+   print '(A,ES10.2,A,F6.1,A,F6.1)', 'sums of squares: IS error / (eps (1 + |C|)) at most ', &
+         maxval([(maxval(err_is(:,j))/(epsilon(1._R_P)*(1._R_P + abs(CANCEL_OFFSETS(j)))), j=1, NOFF)]), &
+         ', bound ', CANCEL_TOL_IS, '; state error at most', maxval(err_st)
 else
    print '(A,ES10.2,A,ES9.1,A,ES9.1)', 'control (raw form): IS error', ctl, ' at C = ', CANCEL_OFFSETS(CANCEL_CTL), &
          ', must exceed ', CANCEL_CTL_MIN

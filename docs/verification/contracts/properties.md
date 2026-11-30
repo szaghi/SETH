@@ -83,5 +83,17 @@ gfortran 16.2 `-O3`, the error $\max_k |IS_k(w) - IS_k(v')| / \sum_k IS_k(v')$ (
 | R8P, raw form | $3.6\times10^{-8}$ | $4.0\times10^{-4}$ | $4.3\times10^{4}$, 39 535 negative indicators |
 | R4P ($C = 10, 10^2, 10^3$), raw form | $0.19$ | $19$ | $2.0\times10^{3}$, 27 261 negative |
 
-The test asserts that it sees this defect (the control: an error above $10^{-8}$ at $C = 10^4$ in R8P, $10^{-4}$ at
-$C = 10^2$ in R4P) until the kernels evaluate the indicators as sums of squares (#11, step 1.3).
+Since issue #11 the kernels evaluate the indicators as sums of squares, the exact $LDL^T$ of the same forms
+([WENO-JS](/reference/weno-js#smoothness-indicators)): each factor annihilates constants, so the round-off grows as
+$|C|\,|\Delta v|$. The same stencils:
+
+| $C$ | $10^2$ | $10^4$ | $10^8$ |
+|---|---|---|---|
+| R8P, sums of squares | $9.6\times10^{-13}$ | $1.1\times10^{-10}$ | $9.7\times10^{-7}$, none negative |
+| R4P ($C = 10, 10^2, 10^3$), sums of squares | $8.8\times10^{-5}$ | $8.5\times10^{-4}$ | $6.3\times10^{-3}$, none negative |
+
+The error is linear in $C$: at most $48.5\,\varepsilon(1 + |C|)$ in R8P and $70\,\varepsilon(1 + |C|)$ in R4P
+(gfortran), asserted below $128\,\varepsilon(1 + |C|)$ (`CANCEL_TOL_IS`); the states move from $r(v) + C$ by at most
+$16\,\varepsilon(1 + |C|)$, asserted below 64, where the expanded form's reached $1.7\times10^{9}$. WENO-3's
+indicators are exact on these offsets (one factor, $v_1 - v_0$). Before step 1.3 the test asserted that it saw the
+expanded form's defect (above $10^{-8}$ at $C = 10^4$ in R8P, $10^{-4}$ at $C = 10^2$ in R4P).
