@@ -17,6 +17,10 @@ A density wave in uniform velocity and pressure must stay so: the property the f
 
 <<< @/examples/output/cookbook-keep.txt{text}
 
+![A density wave after one period with the KEEP-PE flux: the density on the initial one, velocity and pressure flat at 1](/cookbook/central.png)
+
+*One period on 64 cells: the density wave is advected, and velocity and pressure stay at 1 (to $10^{-12}$, which the program checks).*
+
 ## The shock sensors
 
 `seth_ducros` is $\theta^2/(\theta^2 + |\boldsymbol\omega|^2 + \varepsilon)$, $\theta = \nabla\cdot\mathbf u$,

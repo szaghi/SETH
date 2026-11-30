@@ -15,6 +15,10 @@ The ninth-order linear scheme across a step, the step moved through the stencil,
 
 <<< @/examples/output/cookbook-mp.txt{text}
 
+![The two states of the ninth-order linear scheme across a step moved through the stencil, with and without the MP bound](/cookbook/mp-bound.png)
+
+*The step moved from cell $-3$ to cell 4 of the stencil: linear9's states leave $[0, 1]$ (shaded) by up to 19% of the jump; the bounded states never do.*
+
 The bound removes the oscillations of the linear scheme, up to 19% of the jump, and does not touch the smooth
 maximum. `SETH_MP_ALPHA` = 4 is Suresh & Huynh's value for Runge–Kutta stepping, whose monotonicity proof needs CFL
 $\le 0.2$. Cost: 0.42 ns per face on the RTX 4070 ([Limiters](/reference/limiters)).

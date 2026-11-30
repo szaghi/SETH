@@ -22,5 +22,9 @@ A reference: how SETH's benchmarks time the kernels, so that your numbers compar
   at every call: two to three orders of magnitude slower
   ([measured](/guide/performance#device-kernel-rules-arrays-and-loop-extents)).
 
+![ns per face, log scale, of WENO5-JS and of the positivity limiter following or breaking the two device rules, on the GPU and on one CPU core](/guide/perf-device-rules.png)
+
+*The cost of breaking a rule, measured ([Performance](/guide/performance#device-kernel-rules-arrays-and-loop-extents)): an automatic array in a device routine makes WENO5-JS 569 times slower on the GPU.*
+
 The benchmark itself: `src/bench/seth_bench_weno.F90`, built with `fobis build --mode bench-nvf-oac` (GPU) or
 `bench-gnu` (one CPU core); `scripts/bench_compare.py` compares two runs against regressions.

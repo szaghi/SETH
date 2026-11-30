@@ -13,6 +13,10 @@ alternative finite-difference formulation (Jiang, Shu & Zhang 2013). Given the w
 
 <<< @/examples/output/cookbook-interp.txt{text}
 
+![Face values of a sine from its point values: the reconstruction kernel against the interpolation kernel, and their errors](/cookbook/point-values.png)
+
+*h = 0.05: given point values, the reconstruction kernel errs by $h^2 f''/24$, up to $4\cdot10^{-3}$; the `_interp` kernel by $4\cdot10^{-4}$, ten times less, and fifth order as h shrinks.*
+
 The reconstruction kernel on point values converges at second order: the difference between a point value and a
 cell average is $h^2 f''/24$. The interpolation kernel gives fifth order. Every reconstruction kernel of WENO-JS,
 WENO-Z, TENO5, TENO6 and the linear schemes has an `_interp` twin ([Reference](/reference/)).

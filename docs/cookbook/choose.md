@@ -44,6 +44,10 @@ ns per face on an RTX 4070 in double precision ([Performance](/guide/performance
 This card runs FP64 at 1/64 of its FP32 rate, which favours the kernels with fewer operations, divisions above all;
 on a data-centre GPU the ratios are smaller (not measured).
 
+![SETH's schemes by cost, ns per face on the RTX 4070, against the resolved band of their linear background](/cookbook/choose.png)
+
+*Cost (log scale) against resolution: the band $\xi/\pi$ in which the linear background disperses by less than 1% ([F1](/verification/spectral/linear-spectra)). A nonlinear scheme reaches it on smooth, resolved data only. Costs: `seth_bench_weno`, series 31, median of four runs. Left out: the schemes whose background is not a maximum-order row (TENO5-opt, TENO6-opt, TENO8, the centred WENO, the non-polynomial kernels).*
+
 ## Ghost cells
 
 The stencil's half-width: 1 for WENO1, 2 for WENO3, WENO-Z3, WENO4-C and linear3; 3 for the five-point and six-point

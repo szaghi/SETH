@@ -24,3 +24,9 @@ What changes: `SETH_TENO_EPS` becomes $10^{-30}$ (the papers' $10^{-40}$ is not 
 computed as ratios to the smallest indicator, so they do not overflow; data with a large mean needs the descaler, and
 a mean subtracted first for the affine-invariant one; schemes of order 6 or more reach R4P's round-off within the
 first refinements of a smooth problem. What it costs and buys, measured: [Precision](/guide/precision).
+
+![Speed-up of single over double precision per kernel, on an RTX 4070 and on one i9-13900KF core: 2 to 14 times on the GPU, about 1 on the CPU core](/cookbook/precision.png)
+
+*What R4P buys, kernel by kernel ($t_{R8P}/t_{R4P}$, the medians of [Precision](/guide/precision)'s interleaved runs):
+on a consumer GPU, whose double-precision rate is a small fraction of its single-precision one, 2 to 14 times; on a CPU
+core, about nothing.*

@@ -54,5 +54,7 @@ The build modes of `fobos` and the scripts of the repository, each with what it 
 | `docs/scripts/make_doc_animations.py` | renders the verification animations |
 | `docs/scripts/make_convention_figures.py` | draws the figures and the animation of [Conventions](./conventions) |
 | `docs/scripts/make_performance_figures.py` | draws the figures of [Performance](./performance) |
+| `docs/scripts/make_tutorial_figures.py` | draws the tutorial's figures and its two animations from the data the chapters' programs write (`docs/examples/data`), light and dark |
+| `docs/scripts/make_cookbook_figures.py` | draws the cookbook's figures from the recipes' data and the committed benchmark runs, light and dark |
 | `docs/scripts/figure_theme.py` | the light and dark styles of the figures |
 | `docs/scripts/seth_palette.py` | the colours of the figures and animations |
