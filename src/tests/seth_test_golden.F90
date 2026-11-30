@@ -15,7 +15,7 @@ program seth_test_golden
 !<
 !< A state passes when it differs from the golden one by at most 1e-13 of the stencil's magnitude: other compilers
 !< and flags contract multiply-adds differently from the build that wrote the file (its compiler and options are in
-!< the file's header). A weights ratio passes within 1e-9: it reads the weights themselves, which move by about
+!< the file's header). A weights ratio passes within TOL_GOLDEN_WR (2.4e-9 in R8P): it reads the weights themselves, which move by about
 !< wexp dIS/(eps + IS) when the indicators round differently (dIS: the round-off of IS, large against a small IS with
 !< the Balsara-Shu coefficients of WENO-7/9), while the states, a combination of nearly equal candidates on smooth
 !< data, barely move (measured: gfortran -O3 2.6e-13, nvfortran -fast 3.5e-10). The numbers of bitwise-equal values
@@ -37,10 +37,13 @@ program seth_test_golden
 !< v10 (2026-11-29) adds the mirror-symmetric `_sym` WENO-JS kernels of issue #8 (registry names weno<w>_js_sym and
 !< weno<w>_js_int_sym), written by the optimised gfortran build: v9's 2944 lines are its first lines, character for
 !< character; seth_golden_r4_v5 the same way after r4_v4's 2944 lines (gfortran -O3, R4P).
+!< v12 (2026-11-30) is the fold of issue #8 2.4: the mirror order is the default of every WENO-JS kernel, so the
+!< `_sym` lines go (the names are aliases of the plain kernels) and the WENO-JS lines, and the centred WENO's whose
+!< upwind part is WENO-JS, move by round-off against v11; every other line is v11's, character for character.
+!< seth_golden_r4_v7 the same way against r4_v6 (gfortran -O3, R4P).
 use, intrinsic :: iso_fortran_env, only : compiler_version, compiler_options
 use seth
-use seth_test_parameters, only : GOLDEN_FILE, GOLDEN_SCALE_EXP0, GOLDEN_SCALE_DEXP, TOL_GOLDEN, TOL_GOLDEN_WR, &
-                                 TOL_GOLDEN_WR_SYM
+use seth_test_parameters, only : GOLDEN_FILE, GOLDEN_SCALE_EXP0, GOLDEN_SCALE_DEXP, TOL_GOLDEN, TOL_GOLDEN_WR
 use seth_test_schemes
 implicit none
 character(*), parameter :: GOLDEN = GOLDEN_FILE
@@ -102,7 +105,7 @@ do
          else
             d = abs(r(kk) - g(kk)) ; worst_wr = max(worst_wr, d)
          endif
-         if (.not.(d <= merge(TOL, merge(TOL_GOLDEN_WR_SYM, TOL_WR, index(gname, '_sym') > 0), kk <= 2))) then
+         if (.not.(d <= merge(TOL, TOL_WR, kk <= 2))) then
             n_fail = n_fail + 1
             if (n_fail <= 10) print '(A16,I2,I4,I2,2ES25.16)', gname, p, k, kk, r(kk), g(kk)
          endif

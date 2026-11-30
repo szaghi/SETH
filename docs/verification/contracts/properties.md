@@ -17,7 +17,7 @@ it).
 | Exactness | polynomials of degree below the narrowest candidate are reproduced whatever the weights (cell averages for reconstructions, point values for interpolations) | 64 ε of the data |
 | Constants | a constant stencil returns the constant | 16 ε |
 | Translation | $R(v + c) = R(v) + c$ (the indicators are blind to constants) | $10^{-11}(\vert c\vert  + \max\vert v\vert )$ |
-| Mirror | $v_m(m) = v_p(1-m)$ gives $r_m = r_p$ | bitwise for WENO-Z, TENO and the `_sym` WENO-JS kernels; $10^{-11}$ for the plain WENO-JS (mirrored tables summed in another order) |
+| Mirror | $v_m(m) = v_p(1-m)$ gives $r_m = r_p$ | bitwise for WENO-JS, WENO-Z and TENO; $10^{-11}$ for the centred WENO (its blend ties to rounding) |
 | Power-of-2 scaling | $R(2^k v) = 2^k R(v)$ | bitwise for WENO-Z, TENO and scale-invariant WENO-JS; plain WENO-JS is asserted **not** scale invariant (its absolute ε) |
 | Robustness | the zero stencil, and magnitudes from $10^{-200}$ to each scheme's limit, give finite states within the data's range ($10^{140}$; plain WENO-JS $10^{30}$, as $(\varepsilon + IS)^{w}$ overflows near $10^{38}$–$10^{77}$) | debug builds trap overflow, invalid, zero divide |
 | ENO | a unit step at every cell boundary of the stencil, both orientations, stays in $[0, 1]$ | $10^{-6}$ (WENO-JS, WENO-Z: the crossing candidates keep weights of $O(\varepsilon^{w})$); $10^{-12}$ (TENO: they are cut) |
@@ -37,34 +37,42 @@ differently at a face and its image when they differ: ADAM's MHD rotor lost its 
 ([szaghi/adam#154](https://github.com/szaghi/adam/issues/154), [issue #8](https://github.com/szaghi/SETH/issues/8)).
 
 Ramps $1 + 0.01m + a(x - 1/2)$ with $x$ uniform in $[0, 1)$, vp and vm drawn independently, $2.5\times10^5$ per
-amplitude $a = 1, 10^{-3}, 10^{-6}, 10^{-9}$. gfortran 16.2, `-O3` (the `tests-gnu` build):
+amplitude $a = 1, 10^{-3}, 10^{-6}, 10^{-9}$. Every kernel listed is checked: any mismatch fails the test.
 
-| Kernels | Ratios that differ | Largest relative difference (ratio) | States that differ |
-|---|---|---|---|
-| `_sym` WENO-JS 1-9, reconstructions and interpolations (checked) | 0 | 0 | 0 |
-| WENO-Z5, TENO5 and their interpolations (checked) | 0 | 0 | 0 |
-| WENO-JS 1 (reported) | 0 | 0 | 0 |
-| WENO-JS 3 (reported) | 0 % ($a = 10^{-9}$, the indicators below ε) to 75 % | $1.1\times10^{-10}$ | up to 38 % |
-| WENO-JS 5, 7, 9 (reported) | 99.98 % to 100 % | $5.9\times10^{-9}$, $1.1\times10^{-8}$, $1.3\times10^{-8}$ | 73 % to 100 % |
+| Kernels | Ratios that differ | States that differ |
+|---|---|---|
+| WENO-JS 1-9, reconstructions and interpolations | 0 | 0 |
+| WENO-Z5, TENO5 and their interpolations (controls) | 0 | 0 |
 
-In R4P (`tests-gnu-r4`) the `_sym` kernels and the controls stay at 0; the default WENO-5's ratios differ by up to 0.99 relative and its
-states by $5\times10^{-5}$: the indicators' quadratic form cancels in single precision.
+0 mismatches in `tests-gnu` (gfortran 16.2 `-O3`), `tests-gnu-r4` (R4P) and `tests-nvf` (nvfortran 26.9); on the
+device, `seth_test_device` checks the same symmetry for the ten `_wr` kernels in `tests-nvf-oac`
+([C5](/verification/contracts/device)). The WENO-JS kernels pack the right-biased values mirrored and evaluate both
+states with the left state's tables and order ([WENO-JS](/reference/weno-js#mirror-symmetry)), as WENO-Z and TENO
+always did.
 
-The default WENO-JS kernels evaluate the right state on its own row of tables in ADAM's order, so the image's
-candidates are summed in the reverse order; they stay so, as ADAM's results depend on them (issue #8, D1 = A). Their
-`_sym` twins ([WENO-JS](/reference/weno-js#mirror-symmetric-kernels)) evaluate the right state as the left one on the
-mirrored values.
-
-With a descaler ($r_\mu \ne 1$) the symmetry also needs $r_\mu$ equal at the face and at its image. The plain
-descalers sum in ADAM's order; their `_sym` twins in an order the mirror maps onto itself ([WENO-JS,
-descalers](/reference/weno-js#descalers)). The `_sym` kernels with $r_\mu$ from each, the same $10^6$ stencils:
+With a descaler ($r_\mu \ne 1$) the symmetry also needs $r_\mu$ equal at the face and at its image: both descalers
+sum in an order the mirror maps onto itself ([WENO-JS, descalers](/reference/weno-js#descalers)). The WENO-JS kernels
+with $r_\mu$ from each, the same $10^6$ stencils, checked:
 
 | Descaler | $r_\mu$ differs | Ratios that differ | States that differ |
 |---|---|---|---|
-| `seth_weno_descaling_sym`, `seth_weno_descaling_ai_sym` (checked) | 0 | 0 | 0 |
-| `seth_weno_descaling` ($\sigma = 1$, reported) | 33 % (WENO-3) to 51 % (WENO-9) | 28 % to 46 % | 15 % to 33 % |
-| `seth_weno_descaling_ai` (reported) | 39 % to 57 % | 34 % to 56 % | 18 % to 38 % |
+| `seth_weno_descaling` ($\sigma = 1$), `seth_weno_descaling_ai` | 0 | 0 | 0 |
 
+**Before the fold** (issue #8 up to step 2.4, D1 = A, gfortran 16.2 `-O3`): the default WENO-JS kernels kept ADAM's
+order, evaluating the right state on its own row of tables, so the image's candidates were summed in the reverse
+order; the test reported them without failing, and checked the `_sym` twins, then at 0 as every kernel is now.
+
+| Kernels (reported) | Ratios that differed | Largest relative difference (ratio) | States that differed |
+|---|---|---|---|
+| WENO-JS 1 | 0 | 0 | 0 |
+| WENO-JS 3 | 0 % ($a = 10^{-9}$, the indicators below ε) to 75 % | $1.1\times10^{-10}$ | up to 38 % |
+| WENO-JS 5, 7, 9 | 99.98 % to 100 % | $5.9\times10^{-9}$, $1.1\times10^{-8}$, $1.3\times10^{-8}$ | 73 % to 100 % |
+
+In R4P the default WENO-5's ratios differed by up to 0.99 relative and its states by $5\times10^{-5}$: the
+indicators' quadratic form cancelled in single precision. The default descalers summed in ADAM's order too; with them
+the `_sym` kernels' $r_\mu$ differed at 33 % (WENO-3) to 51 % (WENO-9) of the faces (`seth_weno_descaling`,
+$\sigma = 1$) and 39 % to 57 % (`seth_weno_descaling_ai`), their ratios at 28 % to 56 %, their states at 15 % to 38 %.
+The `_sym` names are now [deprecated aliases](/reference/weno-js#mirror-symmetry) of the default kernels and descalers.
 
 ## Indicators of v + C: cancellation
 

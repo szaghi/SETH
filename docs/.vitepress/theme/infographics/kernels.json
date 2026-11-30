@@ -1,7 +1,7 @@
 {
  "_comment": "I6's kernel table (and I1's and I2's orders): name, family, order, the bounds lo:hi of vp and vm, the argument list. scripts/check_docs.py (check 'kernels') compares every entry with its pure subroutine in src/lib.",
  "families": [
-  {"id": "js", "name": "WENO-JS", "note": "_wr · _interp · _sym", "idea": "Nonlinear weights of the candidate polynomials, from their smoothness indicators (Jiang & Shu).", "param": "rmu, the inverse descaler"},
+  {"id": "js", "name": "WENO-JS", "note": "_wr · _interp", "idea": "Nonlinear weights of the candidate polynomials, from their smoothness indicators (Jiang & Shu).", "param": "rmu, the inverse descaler"},
   {"id": "z", "name": "WENO-Z", "note": "p = 1, 2", "idea": "A global indicator tau makes the weights sharper near the ideal ones on smooth data (Borges et al.).", "param": "p, the exponent"},
   {"id": "c", "name": "Centred WENO", "note": "centred stencils", "idea": "A centred stencil: lower dissipation, the same weighting machinery.", "param": "rmu, the inverse descaler"},
   {"id": "teno", "name": "TENO", "note": "cutoff, not weights", "idea": "A cutoff: each candidate is in or out, the survivors take the linear weights (Fu et al.).", "param": "ct, the cutoff"},

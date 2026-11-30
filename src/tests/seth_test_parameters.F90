@@ -28,13 +28,13 @@ public :: HENRICK_TOL, POINT_FLOOR, POINT_ORDER_LOSS, MP_NG, SPECTRAL_FLOOR, SPE
 public :: TAU_FLOOR, TAU_ORDER_LOSS, CENTRAL_FLOOR_N, BURGERS_FLOOR_N, EULER_FLOOR_N2
 public :: POS_RANGE_EXP, SMALL_STEP, AI_STEP_TOL, SENSOR_SCALES, SENSOR_FLOW_RATIO, CENTRED_ORDER_LOSS
 public :: NP_FLAGS_EPS, NP_TOL, NP_GUARD_SCALE, NP_OFFSET_TOL, NP_NOISE_FLOOR
-public :: MIRROR_AMPS, TOL_GOLDEN_WR_SYM, AI_STEP_TOL_SYM
-public :: CANCEL_OFFSETS, CANCEL_CTL, CANCEL_CTL_MIN, CANCEL_TOL_IS, CANCEL_TOL_STATE, SYM_ORDER_TOL
+public :: MIRROR_AMPS
+public :: CANCEL_OFFSETS, CANCEL_CTL, CANCEL_CTL_MIN, CANCEL_TOL_IS, CANCEL_TOL_STATE
 public :: TOL_BOUNDS, TOL_THETA, TOL_PROPERTIES, TOL_X, TOL_ANTIDISSIPATION, TOL_TABLES, TOL_ADR, TOL_CONSERVATION
 
 #if defined _R_P_IS_R4P
 ! R4P: epsilon 1.2e-7, smallest normal 1.2e-38. Provisional (phase 4 measures): see the module's notes.
-character(*), parameter :: GOLDEN_FILE = 'src/tests/golden/seth_golden_r4_v6.txt' !< The R4P golden values.
+character(*), parameter :: GOLDEN_FILE = 'src/tests/golden/seth_golden_r4_v7.txt' !< The R4P golden values.
 real(R_P),    parameter :: CANCEL_OFFSETS(4) = [0._R_P, 1.e1_R_P, 1.e2_R_P, 1.e3_R_P] !< seth_test_cancellation's offsets C
                                                    !< on data of unit variation: up to C/eps = 1e10 (as 1e8 in R8P: 7e23).
 integer,      parameter :: CANCEL_CTL = 3              !< Its control offset (1e2): the raw form's error (19 relative
@@ -99,10 +99,6 @@ real(R_P), parameter :: HENRICK_TOL = 1.7_R_P !< seth_test_critical_points: WENO
 real(R_P), parameter :: POINT_FLOOR = 20._R_P  !< The pointwise order tests (seth_test_weno_js_order, _wenoz, _teno,
                                               !< _linear): the floor of a face error, in eps (|g| < 2): 5 times R4P's
                                               !< plateau of a face value (4 eps, seth_test_interpolation).
-real(R_P), parameter :: SYM_ORDER_TOL = 0.2_R_P !< seth_test_weno_js_order: a _sym kernel's order against the plain
-                                             !< one's. R4P measures its orders on the pair just above the round-off
-                                             !< floor: WENO-7's right states 7.03 and 7.14 since the sums of squares
-                                             !< (issue #11), both above the design order's bound.
 real(R_P), parameter :: POINT_ORDER_LOSS = 0.8_R_P !< The pointwise order tests: order lost on the pairs above the
                                                 !< floor, which are pre-asymptotic (R8P has the same errors there).
                                                 !< Worst: WENO5-JS interpolation, minus state, 3.74 at the coarsest
@@ -146,10 +142,11 @@ real(R_P), parameter :: POS_RANGE_EXP = 5._R_P !< seth_test_positivity: densitie
 real(R_P), parameter :: SMALL_STEP = 1.220703125e-4_R_P !< seth_test_properties: the small step on the offset 1, 2^-13
                                                      !< (1024 ulps of 1; R8P's 1e-7 is one ulp of R4P), its square
                                                      !< still far below the WENO-JS eps (the mean-|v| check needs it).
-real(R_P), parameter :: AI_STEP_TOL_SYM = 0.72_R_P !< The same for weno5_js_sym, whose right state rounds otherwise:
-                                                 !< 0.685 measured with nvfortran (0.248 gfortran), + 5 %.
-real(R_P), parameter :: AI_STEP_TOL = 0.26_R_P !< seth_test_properties: the affine-invariant WENO-5 alone overshoots the
-                                             !< small step by 0.248 of it (measured; 0.27 without the descaler): the
+real(R_P), parameter :: AI_STEP_TOL = 0.72_R_P !< seth_test_properties: the affine-invariant WENO-5 alone overshoots the
+                                             !< small step by 0.248 of it (measured, gfortran, ADAM's order; 0.27
+                                             !< without the descaler); the mirror order, the default since issue #8 2.4,
+                                             !< rounds the right state otherwise: 0.685 measured with nvfortran on the
+                                             !< `_sym` kernels before #11, + 5 % (0.72). The
                                              !< expanded indicators cancel the offset to eps offset^2, which rmu^2 ~
                                              !< 1/step^2 makes O(1) in R4P, for any step whose square is below eps.
                                              !< Recorded + 5 %, so that a change shows. Subtracting the stencil's
@@ -192,11 +189,13 @@ real(R_P), parameter :: TOL_DEVICE_WR       = 1.e-3_R_P !< Not carried in ulps (
 real(R_P), parameter :: TOL_DEVICE_FLUX     = 1.e-3_R_P !< As TOL_DEVICE_WR: R8P's 1e-10 carried in ulps is 0.05.
 real(R_P), parameter :: POSITIVITY_FLOOR    = 1.e-13_R_P !< As SETH_POSITIVITY_EPS, which keeps 1e-13 in R4P.
 real(R_P), parameter :: TOL_GOLDEN          = 6.e-5_R_P !< Round-off: 1e-13 in ulps.
-real(R_P), parameter :: TOL_GOLDEN_WR       = 6.5e-3_R_P !< Measured: the golden file is gfortran's; nvfortran's weights
-                                                         !< ratios differ by up to 6.18e-3 (fused multiply-adds), + 5 %.
-real(R_P), parameter :: TOL_GOLDEN_WR_SYM   = 3.3e-2_R_P !< The `_sym` kernels' lines (issue #8): nvfortran's ratios differ
-                                                         !< by up to 3.12e-2, on exactly constant stencils, where every
-                                                         !< indicator is the round-off of its quadratic form, + 5 %.
+real(R_P), parameter :: TOL_GOLDEN_WR       = 4.1e-2_R_P !< Measured: the golden file is gfortran's; nvfortran's weights
+                                                         !< ratios (fused multiply-adds) differed by up to 6.18e-3 in
+                                                         !< ADAM's order and 3.12e-2 in the mirror order (the `_sym`
+                                                         !< kernels before #11), on exactly constant stencils, where
+                                                         !< every indicator is round-off; with the sums of squares (#11)
+                                                         !< and the mirror order as the default (#8 2.4) 3.89e-2
+                                                         !< (tests-nvf-r4 and tests-nvf-oac-r4), + 5 %.
 real(R_P), parameter :: TOL_BOUNDS          = 6.e-4_R_P !< Round-off: 1e-12 in ulps.
 real(R_P), parameter :: TOL_THETA           = 1.35e-3_R_P !< Measured: theta below the bisected maximum by up to 1.28e-3
                                                          !< (nvfortran, nv = 3; gfortran 3.99e-4; data from 1e-5:
@@ -214,7 +213,7 @@ real(R_P), parameter :: TOL_ADR             = 6.e-4_R_P !< Round-off: 1e-12 in u
 real(R_P), parameter :: TOL_CONSERVATION    = 6.e-5_R_P !< Round-off: 1e-13 in ulps.
 #else
 ! R8P: the values the suite was verified with.
-character(*), parameter :: GOLDEN_FILE = 'src/tests/golden/seth_golden_v11.txt' !< The R8P golden values.
+character(*), parameter :: GOLDEN_FILE = 'src/tests/golden/seth_golden_v12.txt' !< The R8P golden values.
 real(R_P),    parameter :: CANCEL_OFFSETS(4) = [0._R_P, 1.e2_R_P, 1.e4_R_P, 1.e8_R_P] !< seth_test_cancellation's offsets C
                                                    !< on data of unit variation (issue #11).
 integer,      parameter :: CANCEL_CTL = 3              !< Its control offset (1e4): the raw form's error (4e-4 relative
@@ -252,7 +251,6 @@ real(R_P), parameter :: INTERP_CP_ORDER_LOSS = 0._R_P !< seth_test_interpolation
 logical,   parameter :: CP2_AZ_TANG = .true. !< seth_test_critical_points: TENO5-AZ held to Tang's 5 at the second-order point.
 real(R_P), parameter :: HENRICK_TOL = 0.5_R_P !< seth_test_critical_points: WENO-JS within 0.5 of Henrick's rates.
 real(R_P), parameter :: POINT_FLOOR = 2.e2_R_P !< The pointwise order tests: the floor of a face error, in eps.
-real(R_P), parameter :: SYM_ORDER_TOL = 0.05_R_P !< seth_test_weno_js_order: a _sym kernel's order against the plain one's.
 real(R_P), parameter :: POINT_ORDER_LOSS = 0._R_P !< The pointwise order tests: no order lost.
 real(R_P), parameter :: CENTRED_ORDER_LOSS = 0._R_P !< seth_test_weno_c: no order lost.
 integer,   parameter :: MP_NG = 7 !< seth_test_mp: the sin^4 grids N = 20 .. 1280.
@@ -265,7 +263,6 @@ real(R_P), parameter :: BURGERS_FLOOR_N = 0._R_P !< seth_vv_burgers: the absolut
 real(R_P), parameter :: EULER_FLOOR_N2 = 0._R_P !< seth_vv_euler_order, seth_vv_roe: the absolute floor only.
 real(R_P), parameter :: POS_RANGE_EXP = 8._R_P !< seth_test_positivity: densities and pressures from 1e-8 to 1.
 real(R_P), parameter :: SMALL_STEP = 1.e-7_R_P !< seth_test_properties: the small step on the offset 1.
-real(R_P), parameter :: AI_STEP_TOL_SYM = 1.e-3_R_P !< The same bound for weno5_js_sym (measured within it).
 real(R_P), parameter :: AI_STEP_TOL = 1.e-3_R_P !< seth_test_properties: the affine-invariant WENO-5's overshoot on it (1.6e-6
                                               !< gfortran, 3.1e-4 nvfortran with fused multiply-adds, with the expanded
                                               !< indicators; 2.2e-9 gfortran with the sums of squares, #11).
@@ -300,11 +297,13 @@ real(R_P), parameter :: TOL_DEVICE_FLUX     = 1.e-10_R_P !< Device against host,
 real(R_P), parameter :: POSITIVITY_FLOOR    = 1.e-13_R_P !< The floor of density and pressure the limiter keeps
                                                          !< (seth_positivity's SETH_POSITIVITY_EPS).
 real(R_P), parameter :: TOL_GOLDEN          = 1.e-13_R_P !< A state against the golden file, over the stencil magnitude.
-real(R_P), parameter :: TOL_GOLDEN_WR       = 1.e-9_R_P  !< A weights ratio against the golden file.
-real(R_P), parameter :: TOL_GOLDEN_WR_SYM   = 2.4e-9_R_P !< The `_sym` kernels' lines (issue #8): nvfortran -fast's ratios
-                                                         !< differ by up to 2.23e-9 (measured), + 5 %, on exactly constant
-                                                         !< stencils (golden 34, 36), where every indicator is the round-off
-                                                         !< of its quadratic form.
+real(R_P), parameter :: TOL_GOLDEN_WR       = 2.4e-9_R_P !< A weights ratio against the golden file: nvfortran -fast's
+                                                         !< ratios differed by up to 2.23e-9 in the mirror order (the
+                                                         !< `_sym` kernels before #11, on exactly constant stencils,
+                                                         !< golden 34, 36, where every indicator is round-off), + 5 %;
+                                                         !< the default since issue #8 2.4 (ADAM's order held 1e-9).
+                                                         !< With the sums of squares (#11) tests-nvf measures 3.25e-14
+                                                         !< against v12: the bound is kept, not tightened, in this step.
 real(R_P), parameter :: TOL_BOUNDS          = 1.e-12_R_P !< Excursion of a state beyond the data's bounds at a step.
 real(R_P), parameter :: TOL_THETA           = 1.e-9_R_P  !< The limiter's theta below the bisected maximal one.
 real(R_P), parameter :: TOL_PROPERTIES      = 1.e-11_R_P !< Shift invariance and mirror symmetry of a reconstruction.

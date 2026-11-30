@@ -94,6 +94,15 @@ and SETH's WENO-JS kernels returned ADAM's values bitwise until issue #11 (`seth
 copy of those kernels, now retired to `notes/retired/`): since then the smoothness indicators are sums of squares, the
 same values to round-off without the raw form's cancellation.
 
+This mapping is the one between ADAM's arguments and SETH's, and it holds. Inside the kernels, since issue #8 (step
+2.4), row 1 is no longer ADAM's: the right-biased values are packed mirrored about the face,
+
+$$ v(2,m) = v_p(m),\qquad v(1,m) = v_m(1-m),\qquad m = 1-S,\dots,S-1, $$
+
+and both rows read the left state's tables in the same order. The right state is the left state's arithmetic on the
+mirrored values, so a stencil and its mirror image give the swapped states bit for bit
+([WENO-JS](/reference/weno-js#mirror-symmetry)); against ADAM's row 1 the right state moves by round-off.
+
 ---
 
 *The figures and the animation are drawn by `docs/scripts/make_convention_figures.py` (light and dark, with the figure

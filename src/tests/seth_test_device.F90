@@ -9,8 +9,11 @@ program seth_test_device
 !< seth_weno_descaling on the device. Built without OpenACC the directives are ignored and both loops run on the host
 !< (the comparison is then trivial); built with tests-nvf-oac it is the device test. Run it on an idle GPU
 !< (CUDA_VISIBLE_DEVICES). Generated case by case: one block per kernel, the same body. The positivity limiter
-!< (seth_positivity_euler, nv = 3 and 5) is checked after them on random cell pairs (limiter_case), then the `_sym`
-!< WENO-JS kernels' mirror symmetry on the device, bit for bit (mirror_case, issue #8).
+!< (seth_positivity_euler, nv = 3 and 5) is checked after them on random cell pairs (limiter_case), then the WENO-JS
+!< kernels' mirror symmetry on the device, bit for bit (mirror_case, issue #8). Cases 65-74 and mirror_case call the
+!< kernels by their deprecated `_sym` names: since the fold of issue #8 2.4 these are aliases of the plain kernels
+!< (renames in module seth, no wrappers), and the cases check that an alias carries the `acc routine` / `omp declare
+!< target` information into a device loop. When the aliases go, these calls take the plain names.
 !< Every device loop has an OpenMP twin, `!$omp target teams distribute parallel do` with the same data clauses (map
 !< to/from for copyin/copyout), for the OpenMP-offload builds (tests-amd-omp: amdflang, AMD GPUs; issue #7, E1); an
 !< OpenACC build ignores it, as an OpenMP build ignores the `!$acc` line. The OpenMP build first runs one target region
@@ -1459,9 +1462,10 @@ print '(A)', 'seth_test_device: ok'
 
 contains
    subroutine mirror_case(kk)
-   !< The `_sym` WENO-JS kernel kk (1-5: reconstructions WENO-1..9, 6-10: interpolations) on the device, on each
-   !< stencil pair and on its mirror image (vp' = mirror(vm), vm' = mirror(vp)): the image's states and weights ratios
-   !< must be the face's swapped ones bit for bit (issue #8), as on the host (seth_test_mirror). The faces and their
+   !< The WENO-JS kernel kk (1-5: reconstructions WENO-1..9, 6-10: interpolations; called by its deprecated `_sym`
+   !< alias, see the header) on the device, on each stencil pair and on its mirror image (vp' = mirror(vm), vm' =
+   !< mirror(vp)): the image's states and weights ratios must be the face's swapped ones bit for bit (issue #8), as on
+   !< the host (seth_test_mirror). The faces and their
    !< images are different iterations of one loop with one call (2N stencils, the images after the faces), as a client
    !< evaluates a face and its image: built with tests-nvf-oac-lto the kernel is inlined there (issue #8, 2.2).
    integer(I4P), intent(in) :: kk
@@ -1492,7 +1496,7 @@ contains
    enddo
    nmis = count(op(1:N) /= om(N+1:2*N) .or. om(1:N) /= op(N+1:2*N) .or. owp(1:N) /= owm(N+1:2*N) .or. &
                 owm(1:N) /= owp(N+1:2*N))
-   print '(A,I2,A,I5,A,I5)', 'mirror on the device, _sym kernel ', kk, ': mismatches ', nmis, ' of ', N
+   print '(A,I2,A,I5,A,I5)', 'mirror on the device, _sym alias ', kk, ': mismatches ', nmis, ' of ', N
    if (nmis > 0) passed = .false.
    endsubroutine mirror_case
 

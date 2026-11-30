@@ -10,7 +10,10 @@
 as sums of squares (the exact $LDL^T$ of ADAM's quadratic forms), so they no longer return ADAM's values bit for bit
 where the raw form's round-off reached the weights (large data with a small variation). The migration this contract
 guarded (ADAM issue 139) is complete and the goldens carry the regression; `seth_test_weno_js_adam` left the suite
-and stays as history in `notes/retired/`. The record below is the contract as it held until then.
+and stays as history in `notes/retired/`. Since [issue #8](https://github.com/szaghi/SETH/issues/8) step 2.4 the right
+state no longer follows ADAM's order either: the kernels pack row 1 as `vm` mirrored, `v(1,m) = vm(1-m)`, with the
+left state's tables ([WENO-JS](/reference/weno-js#mirror-symmetry)). The record below is the contract as it held until
+then.
 
 
 SETH's WENO-JS kernels are extracted from ADAM, and ADAM calls them (milestone M3, ADAM issue 139): FLUME on the CPU

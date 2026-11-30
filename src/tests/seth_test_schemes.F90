@@ -38,10 +38,9 @@ endtype scheme_t
 ! the schemes 1..NSCHEMES are swept by every test; NSCHEMES+1..NALL are dispatched only when a test asks for them by
 ! name: the stencil-targeted and Gaussian-RBF kernels of issue #6, whose shape parameter s = alpha dx needs the grid's
 ! dx (rbf_dx, set by the Euler harness), which the sweeps of the order and property tests do not provide (with s
-! fixed while dx shrinks, s^2 C f is a first-order error by construction)
-! and the mirror-symmetric `_sym` twins of the WENO-JS kernels (issue #8), the plain kernels' schemes in another order
-! of operations: swept by the tests that loop to NALL (properties, critical points, golden), the plain ones by all
-integer(I4P), parameter :: NSCHEMES = 34_I4P, NALL = 48_I4P
+! fixed while dx shrinks, s^2 C f is a first-order error by construction). The `_sym` twins of the WENO-JS kernels
+! (issue #8) left the registry with the fold of #8 2.4: their names are aliases of the plain kernels.
+integer(I4P), parameter :: NSCHEMES = 34_I4P, NALL = 38_I4P
 real(R_P)               :: rbf_dx = 0.01_R_P !< dx of the RBF kernels: s1 = SETH_RBF_ALPHA1 rbf_dx, s2 = ... ALPHA2.
 type(scheme_t), parameter :: SCHEMES(NALL) = [ &
    scheme_t('weno1_js',        FAM_JS,        1, 1._R_P, 1.e-6_R_P,  1._R_P), &
@@ -81,17 +80,7 @@ type(scheme_t), parameter :: SCHEMES(NALL) = [ &
    scheme_t('teno5_st',        FAM_TENO,      3, 5._R_P, EPS_ZT, SETH_TENO5_CT), &
    scheme_t('teno5_rbf',       FAM_TENO,      3, 5._R_P, EPS_ZT, SETH_TENO5_CT), &
    scheme_t('teno5_st_dr',     FAM_TENO,      3, 5._R_P, EPS_ZT, SETH_TENO5_CT, .false., .true.), &
-   scheme_t('teno5_rbf_dr',    FAM_TENO,      3, 5._R_P, EPS_ZT, SETH_TENO5_CT, .false., .true.), &
-   scheme_t('weno1_js_sym',    FAM_JS,        1, 1._R_P, 1.e-6_R_P,  1._R_P), &
-   scheme_t('weno3_js_sym',    FAM_JS,        2, 3._R_P, 1.e-6_R_P,  1._R_P), &
-   scheme_t('weno5_js_sym',    FAM_JS,        3, 5._R_P, 1.e-6_R_P,  1._R_P), &
-   scheme_t('weno7_js_sym',    FAM_JS,        4, 7._R_P, 1.e-6_R_P,  1._R_P), &
-   scheme_t('weno9_js_sym',    FAM_JS,        5, 9._R_P, 1.e-6_R_P,  1._R_P), &
-   scheme_t('weno1_js_int_sym', FAM_JS_INTERP, 1, 1._R_P, 1.e-6_R_P,  1._R_P, .true.), &
-   scheme_t('weno3_js_int_sym', FAM_JS_INTERP, 2, 3._R_P, 1.e-6_R_P,  1._R_P, .true.), &
-   scheme_t('weno5_js_int_sym', FAM_JS_INTERP, 3, 5._R_P, 1.e-6_R_P,  1._R_P, .true.), &
-   scheme_t('weno7_js_int_sym', FAM_JS_INTERP, 4, 7._R_P, 1.e-6_R_P,  1._R_P, .true.), &
-   scheme_t('weno9_js_int_sym', FAM_JS_INTERP, 5, 9._R_P, 1.e-6_R_P,  1._R_P, .true.)]
+   scheme_t('teno5_rbf_dr',    FAM_TENO,      3, 5._R_P, EPS_ZT, SETH_TENO5_CT, .false., .true.)]
 
 contains
    subroutine reconstruct(id, vp, vm, rp, rm, wrp, wrm, eps, par)
@@ -141,36 +130,6 @@ contains
    case('weno9_js_interp')
       if (wr) then ; call seth_weno9_js_interp_wr(vp(-4:5), vm(-4:5), e, q, rp, rm, wrp, wrm)
       else ; call seth_weno9_js_interp(vp(-4:5), vm(-4:5), e, q, rp, rm) ; endif
-   case('weno1_js_sym')
-      if (wr) then ; call seth_weno1_js_wr_sym(vp(0:1), vm(0:1), e, q, rp, rm, wrp, wrm)
-      else ; call seth_weno1_js_sym(vp(0:1), vm(0:1), e, q, rp, rm) ; endif
-   case('weno1_js_int_sym')
-      if (wr) then ; call seth_weno1_js_interp_wr_sym(vp(0:1), vm(0:1), e, q, rp, rm, wrp, wrm)
-      else ; call seth_weno1_js_interp_sym(vp(0:1), vm(0:1), e, q, rp, rm) ; endif
-   case('weno3_js_sym')
-      if (wr) then ; call seth_weno3_js_wr_sym(vp(-1:2), vm(-1:2), e, q, rp, rm, wrp, wrm)
-      else ; call seth_weno3_js_sym(vp(-1:2), vm(-1:2), e, q, rp, rm) ; endif
-   case('weno3_js_int_sym')
-      if (wr) then ; call seth_weno3_js_interp_wr_sym(vp(-1:2), vm(-1:2), e, q, rp, rm, wrp, wrm)
-      else ; call seth_weno3_js_interp_sym(vp(-1:2), vm(-1:2), e, q, rp, rm) ; endif
-   case('weno5_js_sym')
-      if (wr) then ; call seth_weno5_js_wr_sym(vp(-2:3), vm(-2:3), e, q, rp, rm, wrp, wrm)
-      else ; call seth_weno5_js_sym(vp(-2:3), vm(-2:3), e, q, rp, rm) ; endif
-   case('weno5_js_int_sym')
-      if (wr) then ; call seth_weno5_js_interp_wr_sym(vp(-2:3), vm(-2:3), e, q, rp, rm, wrp, wrm)
-      else ; call seth_weno5_js_interp_sym(vp(-2:3), vm(-2:3), e, q, rp, rm) ; endif
-   case('weno7_js_sym')
-      if (wr) then ; call seth_weno7_js_wr_sym(vp(-3:4), vm(-3:4), e, q, rp, rm, wrp, wrm)
-      else ; call seth_weno7_js_sym(vp(-3:4), vm(-3:4), e, q, rp, rm) ; endif
-   case('weno7_js_int_sym')
-      if (wr) then ; call seth_weno7_js_interp_wr_sym(vp(-3:4), vm(-3:4), e, q, rp, rm, wrp, wrm)
-      else ; call seth_weno7_js_interp_sym(vp(-3:4), vm(-3:4), e, q, rp, rm) ; endif
-   case('weno9_js_sym')
-      if (wr) then ; call seth_weno9_js_wr_sym(vp(-4:5), vm(-4:5), e, q, rp, rm, wrp, wrm)
-      else ; call seth_weno9_js_sym(vp(-4:5), vm(-4:5), e, q, rp, rm) ; endif
-   case('weno9_js_int_sym')
-      if (wr) then ; call seth_weno9_js_interp_wr_sym(vp(-4:5), vm(-4:5), e, q, rp, rm, wrp, wrm)
-      else ; call seth_weno9_js_interp_sym(vp(-4:5), vm(-4:5), e, q, rp, rm) ; endif
    case('wenoz3')
       call seth_wenoz3(vp(-1:2), vm(-1:2), e, p, rp, rm)
    case('wenoz5')

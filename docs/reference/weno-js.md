@@ -6,7 +6,8 @@ title: WENO-JS
 
 Jiang and Shu's weighted ENO of order $2S-1$, for $S = 1$ to 5, extracted from ADAM, which replaced its own kernels
 with these (ADAM issue 139); bitwise equal to ADAM's former kernels until their indicators became sums of squares
-([issue #11](https://github.com/szaghi/SETH/issues/11), [C1](/verification/contracts/adam-equivalence)).
+([issue #11](https://github.com/szaghi/SETH/issues/11), [C1](/verification/contracts/adam-equivalence)) and their right
+state the mirror of the left one ([issue #8](https://github.com/szaghi/SETH/issues/8), below).
 Module `seth_weno_js`; what the scheme is: [Schemes](/guide/schemes#weno-js-weno-1-3-5-7-9).
 
 ## Calls
@@ -42,30 +43,36 @@ call seth_weno<N>_js_interp_wr(vp, vm, eps, rmu, rp, rm, wrp, wrm)
 WENO1 is the first-order upwind value (one candidate, weight 1): it is there to complete the family. API:
 [`seth_weno_js`](/api/src/lib/seth_weno_js).
 
-## Mirror-symmetric kernels
+## Mirror symmetry
 
-Every kernel above has a `_sym` twin with the same arguments ([issue #8](https://github.com/szaghi/SETH/issues/8)):
+Every kernel evaluates the right state as the left one on the mirrored values
+([issue #8](https://github.com/szaghi/SETH/issues/8)): it packs `vm` mirrored about the face, $v(1,m) = v_m(1-m)$, and
+runs both rows with the left state's tables, in the same order. For the mirror image of a face, vp' = mirror(vm) and
+vm' = mirror(vp) with mirror(v)(m) = v(1-m), the image gives the face's swapped states and weights ratios **bit for
+bit** (`seth_test_mirror`, [C2](/verification/contracts/properties#mirror-symmetry-bit-for-bit)), so a client switching
+on the ratio (`min_k w_k/d_k >= tau`) decides alike at a face and at its image. This holds for $r_\mu = 1$ and for any
+$r_\mu$ that is itself equal at the face and at its image, as both [descalers](#descalers) are.
 
-| Kernels | Twin of |
+**Before the fold.** Until #8's step 2.4 the default kernels evaluated the right state on its own row of tables, in
+ADAM's order: the image's candidates were summed in the reverse order, and its states and ratios differed from the
+face's swapped ones by round-off, up to $10^{-8}$ relative on the ratios of WENO-5/7/9. The mirror order was then the
+`_sym` twins' (D1 = A); the owner made it the default (D1 = B) once the ADAM parity test was retired and the cost
+measured equal (one CPU core, gfortran -O3, `_interp_wr`: 15.7/15.7, 36.0/34.9, 58.1/57.3 ns per face, ADAM's order /
+mirror order, WENO-5/7/9). The fold moved every right state by round-off and left every left state bitwise
+(gfortran -O3: right states within $9\times10^{-15}$ relative, ratios within $1.2\times10^{-14}$; golden v12,
+[C4](/verification/contracts/golden)).
+
+**Deprecated aliases.** The twins' names remain for one release, exported by `seth` as aliases of the same procedures
+(renames, no wrappers: an alias carries the kernel's `acc routine seq` and `omp declare target`, checked on the device
+by `seth_test_device`); ADAM's `[weno] mirror` calls them. Call the plain names:
+
+| Deprecated alias | Same procedure as |
 |---|---|
-| `seth_weno1_js_sym`, `seth_weno3_js_sym`, `seth_weno5_js_sym`, `seth_weno7_js_sym`, `seth_weno9_js_sym` | the reconstructions |
-| `seth_weno1_js_wr_sym`, `seth_weno3_js_wr_sym`, `seth_weno5_js_wr_sym`, `seth_weno7_js_wr_sym`, `seth_weno9_js_wr_sym` | the reconstructions with the weights ratios |
-| `seth_weno1_js_interp_sym`, `seth_weno3_js_interp_sym`, `seth_weno5_js_interp_sym`, `seth_weno7_js_interp_sym`, `seth_weno9_js_interp_sym` | the interpolations |
-| `seth_weno1_js_interp_wr_sym`, `seth_weno3_js_interp_wr_sym`, `seth_weno5_js_interp_wr_sym`, `seth_weno7_js_interp_wr_sym`, `seth_weno9_js_interp_wr_sym` | the interpolations with the weights ratios |
-
-**What differs.** The plain kernels evaluate the right state on its own row of tables, in ADAM's order (ADAM's results
-depend on it). For the mirror image of a face, vp' = mirror(vm) and vm' = mirror(vp) with mirror(v)(m) = v(1-m), the
-image's candidates are then summed in the reverse order, and its states and weights ratios differ from the face's
-swapped ones by round-off: up to $10^{-8}$ relative on the ratios of WENO-5/7/9, which a client switching on the ratio
-(`min_k w_k/d_k >= tau`) turns into a decision taken on one side only. The `_sym` kernels pack the right-biased values
-mirrored and evaluate both states with the left state's tables and order: the image gives the face's swapped states and
-ratios **bit for bit** (`seth_test_mirror`, [C2](/verification/contracts/properties#mirror-symmetry-bit-for-bit)). This
-holds for $r_\mu = 1$ and for any $r_\mu$ that is itself equal at the face and at its image.
-
-Same scheme, same order, the same operations, and the same cost within noise (one CPU core, gfortran -O3,
-`_interp_wr`: 15.7/15.7, 36.0/34.9, 58.1/57.3 ns per face, plain/`_sym`, WENO-5/7/9); their results differ from the plain kernels' by round-off on the right state, and,
-once a compiler contracts multiply-adds (gfortran `-O3 -march=native`), on the left state too: they have their own
-golden lines ([C4](/verification/contracts/golden)).
+| `seth_weno1_js_sym`, `seth_weno3_js_sym`, `seth_weno5_js_sym`, `seth_weno7_js_sym`, `seth_weno9_js_sym` | `seth_weno<N>_js` |
+| `seth_weno1_js_wr_sym`, `seth_weno3_js_wr_sym`, `seth_weno5_js_wr_sym`, `seth_weno7_js_wr_sym`, `seth_weno9_js_wr_sym` | `seth_weno<N>_js_wr` |
+| `seth_weno1_js_interp_sym`, `seth_weno3_js_interp_sym`, `seth_weno5_js_interp_sym`, `seth_weno7_js_interp_sym`, `seth_weno9_js_interp_sym` | `seth_weno<N>_js_interp` |
+| `seth_weno1_js_interp_wr_sym`, `seth_weno3_js_interp_wr_sym`, `seth_weno5_js_interp_wr_sym`, `seth_weno7_js_interp_wr_sym`, `seth_weno9_js_interp_wr_sym` | `seth_weno<N>_js_interp_wr` |
+| `seth_weno_descaling_sym`, `seth_weno_descaling_ai_sym` | `seth_weno_descaling`, `seth_weno_descaling_ai` |
 
 ## Smoothness indicators
 
@@ -124,10 +131,9 @@ magnitude of the data. With $r_\mu = 1/\mu$ the indicators are those of the data
 
 The measurements: [Schemes](/guide/schemes#weno-js-weno-1-3-5-7-9). API: [`seth_descaling`](/api/src/lib/seth_descaling).
 
-**Mirror-invariant twins.** `seth_weno_descaling_sym(S, sigma, vp, vm)` and `seth_weno_descaling_ai_sym(S, vp, vm)`
-compute the same descalers with every sum taken over pairs $(v_p(m), v_m(1-m))$, which the mirror swaps, and the mean
-of `vm` from cell $S$ down to $2-S$: a face and its mirror image get the same $r_\mu$ bit for bit. The plain descalers
-sum in ADAM's order and do not (measured with `seth_test_mirror`: $r_\mu$ differs at 33 % to 57 % of the faces of
-WENO-3 to WENO-9, and the `_sym` kernels' ratios with it). Use them with the `_sym` kernels when $r_\mu \ne 1$. They
-differ from the plain ones by the order of the sums only: at most 3.8 ulps of the mean $|v|$ measured, within
-$4(2S-1)$ asserted.
+**Mirror invariant.** Both descalers take every sum over pairs $(v_p(m), v_m(1-m))$, which the mirror swaps, and the
+mean of `vm` from cell $S$ down to $2-S$: a face and its mirror image get the same $r_\mu$ bit for bit
+(`seth_test_mirror`), so the kernels stay mirror-symmetric with a descaler. Before the fold of issue #8 these were the
+`_sym` twins (now [deprecated aliases](#mirror-symmetry)), and the default descalers summed in ADAM's order, where
+$r_\mu$ differed at 33 % to 57 % of the faces of WENO-3 to WENO-9; the two orders differ by at most 3.8 ulps of the
+mean $|v|$ (measured).

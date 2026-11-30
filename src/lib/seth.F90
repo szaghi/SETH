@@ -11,6 +11,33 @@ use seth_kind_parameters
 use seth_descaling
 use seth_weno_js
 use seth_weno_js_tables
+! Deprecated aliases, kept for one release (issue #8 2.4, D1 = B): the `_sym` names (the mirror-symmetric twins until
+! 2.4) name the plain procedures, whose order is now the mirror one; ADAM's `[weno] mirror` calls them.
+! No wrappers: an alias is the procedure itself, `acc routine seq` and `omp declare target` included. The plain
+! names are listed too, since a name renamed in any USE of a module is otherwise not accessible by its own name.
+use seth_descaling, only : seth_weno_descaling, seth_weno_descaling_ai, &
+                           seth_weno_descaling_sym => seth_weno_descaling, &
+                           seth_weno_descaling_ai_sym => seth_weno_descaling_ai
+use seth_weno_js, only : seth_weno1_js, seth_weno1_js_wr, seth_weno1_js_interp, seth_weno1_js_interp_wr, &
+                         seth_weno3_js, seth_weno3_js_wr, seth_weno3_js_interp, seth_weno3_js_interp_wr, &
+                         seth_weno5_js, seth_weno5_js_wr, seth_weno5_js_interp, seth_weno5_js_interp_wr, &
+                         seth_weno7_js, seth_weno7_js_wr, seth_weno7_js_interp, seth_weno7_js_interp_wr, &
+                         seth_weno9_js, seth_weno9_js_wr, seth_weno9_js_interp, seth_weno9_js_interp_wr, &
+                         seth_weno1_js_sym => seth_weno1_js, seth_weno1_js_wr_sym => seth_weno1_js_wr, &
+                         seth_weno1_js_interp_sym => seth_weno1_js_interp, &
+                         seth_weno1_js_interp_wr_sym => seth_weno1_js_interp_wr, &
+                         seth_weno3_js_sym => seth_weno3_js, seth_weno3_js_wr_sym => seth_weno3_js_wr, &
+                         seth_weno3_js_interp_sym => seth_weno3_js_interp, &
+                         seth_weno3_js_interp_wr_sym => seth_weno3_js_interp_wr, &
+                         seth_weno5_js_sym => seth_weno5_js, seth_weno5_js_wr_sym => seth_weno5_js_wr, &
+                         seth_weno5_js_interp_sym => seth_weno5_js_interp, &
+                         seth_weno5_js_interp_wr_sym => seth_weno5_js_interp_wr, &
+                         seth_weno7_js_sym => seth_weno7_js, seth_weno7_js_wr_sym => seth_weno7_js_wr, &
+                         seth_weno7_js_interp_sym => seth_weno7_js_interp, &
+                         seth_weno7_js_interp_wr_sym => seth_weno7_js_interp_wr, &
+                         seth_weno9_js_sym => seth_weno9_js, seth_weno9_js_wr_sym => seth_weno9_js_wr, &
+                         seth_weno9_js_interp_sym => seth_weno9_js_interp, &
+                         seth_weno9_js_interp_wr_sym => seth_weno9_js_interp_wr
 use seth_wenoz
 use seth_weno_c
 use seth_teno
@@ -25,13 +52,15 @@ use seth_point_weno6
 implicit none
 private
 public :: I4P, I8P, R4P, R8P, R_P
-public :: seth_weno_descaling, seth_weno_descaling_ai, seth_weno_descaling_sym, seth_weno_descaling_ai_sym
+public :: seth_weno_descaling, seth_weno_descaling_ai
+public :: seth_weno_descaling_sym, seth_weno_descaling_ai_sym ! deprecated aliases (issue #8)
 public :: SETH_WENO_JS_EPS
 public :: seth_weno1_js, seth_weno1_js_wr, seth_weno1_js_interp, seth_weno1_js_interp_wr
 public :: seth_weno3_js, seth_weno3_js_wr, seth_weno3_js_interp, seth_weno3_js_interp_wr
 public :: seth_weno5_js, seth_weno5_js_wr, seth_weno5_js_interp, seth_weno5_js_interp_wr
 public :: seth_weno7_js, seth_weno7_js_wr, seth_weno7_js_interp, seth_weno7_js_interp_wr
 public :: seth_weno9_js, seth_weno9_js_wr, seth_weno9_js_interp, seth_weno9_js_interp_wr
+! deprecated aliases of the plain kernels, kept for one release (issue #8 2.4)
 public :: seth_weno1_js_sym, seth_weno1_js_wr_sym, seth_weno1_js_interp_sym, seth_weno1_js_interp_wr_sym
 public :: seth_weno3_js_sym, seth_weno3_js_wr_sym, seth_weno3_js_interp_sym, seth_weno3_js_interp_wr_sym
 public :: seth_weno5_js_sym, seth_weno5_js_wr_sym, seth_weno5_js_interp_sym, seth_weno5_js_interp_wr_sym

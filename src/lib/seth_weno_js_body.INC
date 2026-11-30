@@ -5,13 +5,11 @@
    !
    ! Stencil convention: cells by their offset from the face i+1/2 (cell 0 left of it, cell 1 right of it); vp holds
    ! the values reconstructed with a left bias, vm those reconstructed with a right bias, both unshifted. Internally the
-   ! two are packed as ADAM's rows (row 2 = vp, row 1 = vm shifted one cell) and every operation follows ADAM's host
-   ! routines in the same order, so the result is ADAM's.
-   !
-   ! With SETH_MIRROR defined (the _sym kernels, issue #8), row 1 holds vm mirrored, v(1,m) = vm(1-m), and both rows
-   ! read row 2 of the tables: the right state is the left state's arithmetic on the mirrored values, so a stencil and
-   ! its mirror image give the swapped states and weights ratios bit for bit. ADAM's order (the default) sums the
-   ! image's candidates in the reverse order: its ratios differ from the image's by up to 1e-8 relative.
+   ! two are packed as two rows: row 2 = vp, row 1 = vm mirrored about the face, v(1,m) = vm(1-m), and both rows read
+   ! row 2 of the tables (issue #8, D1 = B). The right state is the left state's arithmetic on the mirrored values, so a
+   ! stencil and its mirror image give the swapped states and weights ratios bit for bit (seth_test_mirror). Before the
+   ! fold of #8 2.4 the default kernels used ADAM's order (row 1 = vm shifted one cell, row 1 of the tables), which sums
+   ! the image's candidates in the reverse order: their ratios differed from the image's by up to 1e-8 relative.
    ! With SETH_IS defined (test code: seth_test_js_is), the routine also returns the smoothness indicators of each state
    ! times rmu^2, isp(k) and ism(k); no library kernel defines it.
    real(R_P), intent(in)  :: vp(1-S:S) !< Values reconstructed with a left bias (cells 1-S..S-1 used).
@@ -22,20 +20,20 @@
    real(R_P), intent(out) :: rm        !< Right state at the face, from vm.
 #ifdef SETH_IS
    real(R_P), intent(out) :: isp(0:S-1) !< Smoothness indicators of the left state (test code).
-   real(R_P), intent(out) :: ism(0:S-1) !< Smoothness indicators of the right state, ADAM's row 1 (test code).
+   real(R_P), intent(out) :: ism(0:S-1) !< Smoothness indicators of the right state, row 1 (test code).
 #endif
 #ifdef SETH_WR
    real(R_P), intent(out) :: wrp       !< Weights ratio of the left state, min_k w_k/d_k: 1 smooth, toward 0 rough.
    real(R_P), intent(out) :: wrm       !< Weights ratio of the right state.
-   real(R_P)              :: wr(1:2)   !< Weights ratios, ADAM's rows.
+   real(R_P)              :: wr(1:2)   !< Weights ratios, rows 1 (right) and 2 (left).
 #endif
-   real(R_P)              :: v(1:2,1-S:S-1) !< Stencils, ADAM's rows.
+   real(R_P)              :: v(1:2,1-S:S-1) !< Stencils: row 1 vm mirrored, row 2 vp.
    real(R_P)              :: q(1:2,0:S-1)   !< Candidate reconstructions.
    real(R_P)              :: is(1:2,0:S-1)  !< Smoothness indicators times rmu^2.
    real(R_P)              :: al(1:2,0:S-1)  !< Non-normalised weights.
    real(R_P)              :: al_tot(1:2)    !< Sum of the non-normalised weights.
    real(R_P)              :: w(1:2,0:S-1)   !< Weights.
-   real(R_P)              :: r(1:2)         !< Reconstructed states, ADAM's rows.
+   real(R_P)              :: r(1:2)         !< Reconstructed states, rows 1 (right) and 2 (left).
    real(R_P)              :: b, bp          !< Denominator base and its power.
    real(R_P)              :: t(1:2)         !< A factor of an indicator, both rows.
 #ifdef _R_P_IS_R4P
@@ -43,39 +41,26 @@
    real(R_P)              :: bmin(1:2)      !< Its smallest value per state.
 #endif
    integer(I4P)           :: m, s1, s2, s3, f
-#ifdef SETH_MIRROR
-   ! both rows read row 2 of the tables, held as two equal rows so that the code has the plain kernels' shape: a
-   ! compiler pairs the two rows (packed SSE2 on x86-64), which one shared scalar per entry defeated (+6..20 % on a CPU
-   ! core); the same constants, the same operations (an implied do: nvfortran 26.9 has no spread in an initialisation)
+   ! both rows read row 2 of the tables, held as two equal rows so that the code has a two-row shape: a compiler pairs
+   ! the two rows (packed SSE2 on x86-64), which one shared scalar per entry defeated (+6..20 % on a CPU core); the
+   ! same constants, the same operations (an implied do: nvfortran 26.9 has no spread in an initialisation)
    real(R_P), parameter   :: WAS(1:2,0:S-1) = reshape([((WA(2,s1), f=1,2), s1=0,S-1)], [2,S]) !< Optimal weights,
                                                                                          !< row 2 twice.
    real(R_P), parameter   :: WPS(1:2,0:S-1,0:S-1) = &                !< Candidate coefficients, row 2 twice.
                              reshape([(((WP(2,s2,s1), f=1,2), s2=0,S-1), s1=0,S-1)], [2,S,S])
-#endif
    !$acc routine seq
    !$omp declare target
 
-#ifdef SETH_MIRROR
-#define SETH_WA WAS
-#define SETH_WP WPS
    do m=1-S, S-1
       v(1,m) = vm(1-m)
       v(2,m) = vp(m)
    enddo
-#else
-#define SETH_WA WA
-#define SETH_WP WP
-   do m=1-S, S-1
-      v(1,m) = vm(m+1)
-      v(2,m) = vp(m)
-   enddo
-#endif
    ! candidate polynomials
    q = 0._R_P
    do s1=0, S-1
       do s2=0, S-1
          do f=1, 2
-            q(f,s1) = q(f,s1) + SETH_WP(f,s2,s1)*v(f,-s2+s1)
+            q(f,s1) = q(f,s1) + WPS(f,s2,s1)*v(f,-s2+s1)
          enddo
       enddo
    enddo
@@ -86,7 +71,7 @@
    ! inverse descaler multiplies each factor before it is squared, is = IS rmu^2: the squares are those of the descaled
    ! data, so data far from 1 (1e-25 in R4P) neither underflows nor overflows them when rmu is its inverse magnitude;
    ! with rmu = 1 the multiplication is exact. Both rows run the same operations in the same order (the mirror
-   ! symmetry of the _sym kernels, issue #8).
+   ! symmetry, issue #8).
    do s1=0, S-1
       do f=1, 2
          is(f,s1) = 0._R_P
@@ -140,9 +125,9 @@
             bp = b**WEXP
          endselect
 #ifdef _R_P_IS_R4P
-         al(f,s1) = SETH_WA(f,s1)*bp ; al_tot(f) = al_tot(f) + al(f,s1)
+         al(f,s1) = WAS(f,s1)*bp ; al_tot(f) = al_tot(f) + al(f,s1)
 #else
-         al(f,s1) = SETH_WA(f,s1)*(1._R_P/bp) ; al_tot(f) = al_tot(f) + al(f,s1)
+         al(f,s1) = WAS(f,s1)*(1._R_P/bp) ; al_tot(f) = al_tot(f) + al(f,s1)
 #endif
       enddo
    enddo
@@ -166,13 +151,11 @@
 #endif
 #ifdef SETH_WR
    do f=1, 2
-      wr(f) = w(f,0) / SETH_WA(f,0)
+      wr(f) = w(f,0) / WAS(f,0)
       do s1=1, S-1
-         wr(f) = min(wr(f), w(f,s1) / SETH_WA(f,s1))
+         wr(f) = min(wr(f), w(f,s1) / WAS(f,s1))
       enddo
    enddo
    wrm = wr(1)
    wrp = wr(2)
 #endif
-#undef SETH_WA
-#undef SETH_WP

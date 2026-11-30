@@ -22,7 +22,7 @@ copies of ADAM's routines keep ADAM's `declare target` over named-constant table
 
 | Item | Value |
 |---|---|
-| Cases | 74 cases: the 20 WENO-JS entry points, WENO-JS with the descaler called on the device, WENO-Z3/5/7/9, TENO5/6/6-opt/6-NENO6, the six WENO-Z and TENO interpolations (35, the v0.1.0 set); TENO5-opt, TENO5-AZ, TENO8, TENO5-A, TENO8-A, the affine-invariant descaler, the MP bound, the linear kernels, two sensors, the centred WENO4/6/8-C, Fu's sensor eps (36–50); the non-polynomial kernels of issue #6: the mask, TENO5-DR, TENO5-THINC, TENO5-ST, TENO5-RBF, TENO5-RBF+DR (51–56), the two detectors with $\zeta$ and the two overrides (57–59, each asserted to act on some stencils); the stored-mask pair, `seth_teno5_face_masks` and the three `*_stored` kernels with their masks computed on the device (60–63); `seth_weno6_point` at targets cycling through $t_4 = 3..25$ on both stencils' cells $-2..3$, with `seth_weno6_jumps`' flags (64, issue #7 E2); the ten `_sym` WENO-JS kernels with the weights ratios (65–74, issue #8); the positivity limiter on 4096 cell pairs for `nv` = 3 and 5 ([C7](./positivity)) |
+| Cases | 74 cases: the 20 WENO-JS entry points, WENO-JS with the descaler called on the device, WENO-Z3/5/7/9, TENO5/6/6-opt/6-NENO6, the six WENO-Z and TENO interpolations (35, the v0.1.0 set); TENO5-opt, TENO5-AZ, TENO8, TENO5-A, TENO8-A, the affine-invariant descaler, the MP bound, the linear kernels, two sensors, the centred WENO4/6/8-C, Fu's sensor eps (36–50); the non-polynomial kernels of issue #6: the mask, TENO5-DR, TENO5-THINC, TENO5-ST, TENO5-RBF, TENO5-RBF+DR (51–56), the two detectors with $\zeta$ and the two overrides (57–59, each asserted to act on some stencils); the stored-mask pair, `seth_teno5_face_masks` and the three `*_stored` kernels with their masks computed on the device (60–63); `seth_weno6_point` at targets cycling through $t_4 = 3..25$ on both stencils' cells $-2..3$, with `seth_weno6_jumps`' flags (64, issue #7 E2); the ten `_wr` WENO-JS kernels called by their deprecated `_sym` aliases (65–74, issue #8: the aliases are renames of the plain kernels since its step 2.4, and these cases check that an alias carries `acc routine seq` / `omp declare target` into a device loop); the positivity limiter on 4096 cell pairs for `nv` = 3 and 5 ([C7](./positivity)) |
 | Tolerance | states within $10^{-13}$ of the stencil's magnitude, weights ratios within $10^{-9}$ (the device and the host compile the kernel separately and contract multiply-adds differently: the tolerances of the golden test) |
 | Run | `fobis build --mode tests-nvf-oac --varset cc89`, `CUDA_VISIBLE_DEVICES=1 ./exe/seth_test_device`, on an idle GPU |
 
@@ -46,6 +46,12 @@ Cases 65–74, the `_sym` WENO-JS kernels (issue #8; same GPU and compiler, 2026
 the cases, `mirror_case` runs each `_sym` kernel on the device on every stencil pair and on its mirror image
 (vp' = mirror(vm), vm' = mirror(vp)): 0 mismatches of the swapped states and weights ratios, bit for bit, for all ten
 (the symmetry rests on the device compiler emitting the same operations for both rows; it does).
+
+After the fold of issue #8 (step 2.4, 2026-11-30; same GPU, nvfortran 26.9, `tests-nvf-oac --varset cc89`) the `_sym`
+names are aliases of the plain kernels, renamed in `seth` with no wrapper. Cases 65–74 and `mirror_case` still call
+them: they build, run in `!$acc parallel loop`, give 4096 of 4096 bitwise each against the host, and 0 mismatches of
+4096 on the mirror, for all ten; the test passes. Since the mirror order is now every WENO-JS kernel's, the table below
+holds for the plain names too.
 
 ### The kernels inlined: ADAM's build (issue #8, 2.2)
 

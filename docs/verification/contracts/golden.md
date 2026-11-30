@@ -15,8 +15,8 @@ bound, passes them. The golden test pins the values themselves.
 |---|---|
 | Kernels | every scheme of the registry (WENO-Z also with $p = 2$), both states, and the weights ratios of WENO-JS |
 | Stencils | 64, exact in binary (no libm, no random-number generator): 16 smooth cubics with dyadic coefficients, 20 jumps (every cell boundary, two shapes), 12 scaled ($2^{-498} … 2^{96}$), 16 rough from an integer LCG |
-| File | `src/tests/golden/seth_golden_v11.txt`, 3584 lines of four values (R8P; `seth_golden_r4_v6.txt` in R4P), written once by a gfortran build (its compiler and options in the header) |
-| Tolerance | states: $10^{-13}$ of the stencil's magnitude; weights ratios: $10^{-9}$ (they read the weights themselves, which move by about $w\,\delta IS/(\varepsilon + IS)$ when the indicators round differently) |
+| File | `src/tests/golden/seth_golden_v12.txt`, 2944 lines of four values (R8P; `seth_golden_r4_v7.txt` in R4P), written once by a gfortran build (its compiler and options in the header) |
+| Tolerance | states: $10^{-13}$ of the stencil's magnitude; weights ratios: $2.4\cdot10^{-9}$ (R4P $4.1\cdot10^{-2}$, nvfortran R4P measuring $3.89\cdot10^{-2}$ against the gfortran file; they read the weights themselves, which move by about $w\,\delta IS/(\varepsilon + IS)$ when the indicators round differently: nvfortran's mirror-order ratios differed by up to $2.23\cdot10^{-9}$ before the sums of squares of issue #11) |
 | Rule | a golden file is never edited; a deliberate change of results gets a new file and the test's default path |
 
 ## Results
@@ -51,5 +51,15 @@ Measured on 2026-11-15 (the final gate of the night):
   -O3): states within $4.6\cdot10^{-15}$ of their magnitude, weights ratios within $2.5\cdot10^{-9}$, WENO-1
   unchanged. R4P: `seth_golden_r4_v6.txt`, states within $4.4\cdot10^{-6}$ relative of `seth_golden_r4_v5.txt`, and
   ratios up to 1 apart where the expanded indicators' single-precision round-off had reached the weights.
+- v12 (2026-11-30): the fold of [issue #8](https://github.com/szaghi/SETH/issues/8) (step 2.4, D1 = B). Every WENO-JS
+  kernel evaluates its right state in the mirror order, the `_sym` lines go (640; the names are now aliases of the
+  plain kernels), and v12's 2944 lines are v11's other lines. Against v11 (gfortran -O3): the 2112 lines of the other
+  families character for character; every WENO-JS and WENO-C left state bitwise; 327 of the 640 WENO-JS lines and 31
+  of the 192 WENO-C lines changed, right states within $8.8\cdot10^{-15}$ relative, weights ratios within
+  $1.2\cdot10^{-14}$ (WENO-1 and WENO-3 unchanged). Each new WENO-JS line is v11's `_sym` line character for
+  character. R4P: `seth_golden_r4_v7.txt` against `seth_golden_r4_v6.txt` the same way: 316 WENO-JS and 37 WENO-C
+  lines changed, left states bitwise, right states within $9.5\cdot10^{-6}$ relative, ratios within
+  $8.7\cdot10^{-4}$, and each new line r4_v6's `_sym` line. nvfortran (`tests-nvf`) against v12: states within
+  $1.5\cdot10^{-15}$, ratios within $3.3\cdot10^{-14}$.
 - The inputs are exact in binary: an earlier version built them with libm and differed between gfortran -O0 and -O3
   before any kernel ran.
