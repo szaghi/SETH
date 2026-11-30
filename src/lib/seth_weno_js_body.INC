@@ -44,10 +44,19 @@
    ! both rows read row 2 of the tables, held as two equal rows so that the code has a two-row shape: a compiler pairs
    ! the two rows (packed SSE2 on x86-64), which one shared scalar per entry defeated (+6..20 % on a CPU core); the
    ! same constants, the same operations (an implied do: nvfortran 26.9 has no spread in an initialisation)
+#ifdef SETH_JS_ROWS_EQUAL
+   ! the scheme's two table rows are equal already (WENO-1): the tables themselves, the same values; the two-row copies
+   ! below doubled WENO-1's cost on the GPU (nvfortran 26.9 loads them, a load the other widths hide)
+#define SETH_WA WA
+#define SETH_WP WP
+#else
    real(R_P), parameter   :: WAS(1:2,0:S-1) = reshape([((WA(2,s1), f=1,2), s1=0,S-1)], [2,S]) !< Optimal weights,
                                                                                          !< row 2 twice.
    real(R_P), parameter   :: WPS(1:2,0:S-1,0:S-1) = &                !< Candidate coefficients, row 2 twice.
                              reshape([(((WP(2,s2,s1), f=1,2), s2=0,S-1), s1=0,S-1)], [2,S,S])
+#define SETH_WA WAS
+#define SETH_WP WPS
+#endif
    !$acc routine seq
    !$omp declare target
 
@@ -60,7 +69,7 @@
    do s1=0, S-1
       do s2=0, S-1
          do f=1, 2
-            q(f,s1) = q(f,s1) + WPS(f,s2,s1)*v(f,-s2+s1)
+            q(f,s1) = q(f,s1) + SETH_WP(f,s2,s1)*v(f,-s2+s1)
          enddo
       enddo
    enddo
@@ -125,9 +134,9 @@
             bp = b**WEXP
          endselect
 #ifdef _R_P_IS_R4P
-         al(f,s1) = WAS(f,s1)*bp ; al_tot(f) = al_tot(f) + al(f,s1)
+         al(f,s1) = SETH_WA(f,s1)*bp ; al_tot(f) = al_tot(f) + al(f,s1)
 #else
-         al(f,s1) = WAS(f,s1)*(1._R_P/bp) ; al_tot(f) = al_tot(f) + al(f,s1)
+         al(f,s1) = SETH_WA(f,s1)*(1._R_P/bp) ; al_tot(f) = al_tot(f) + al(f,s1)
 #endif
       enddo
    enddo
@@ -151,11 +160,13 @@
 #endif
 #ifdef SETH_WR
    do f=1, 2
-      wr(f) = w(f,0) / WAS(f,0)
+      wr(f) = w(f,0) / SETH_WA(f,0)
       do s1=1, S-1
-         wr(f) = min(wr(f), w(f,s1) / WAS(f,s1))
+         wr(f) = min(wr(f), w(f,s1) / SETH_WA(f,s1))
       enddo
    enddo
    wrm = wr(1)
    wrp = wr(2)
 #endif
+#undef SETH_WA
+#undef SETH_WP

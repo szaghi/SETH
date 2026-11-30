@@ -21,9 +21,11 @@ contains
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO1_JS_P
    real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO1_JS_L
    real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO1_JS_DQ
+#define SETH_JS_ROWS_EQUAL
 #define SETH_IS
 #include "../lib/seth_weno_js_body.INC"
 #undef SETH_IS
+#undef SETH_JS_ROWS_EQUAL
    endsubroutine weno1_js_is
 
    pure subroutine weno3_js_is(vp, vm, eps, rmu, rp, rm, isp, ism)

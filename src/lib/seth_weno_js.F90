@@ -53,7 +53,9 @@ contains
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO1_JS_P
    real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO1_JS_L
    real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO1_JS_DQ
+#define SETH_JS_ROWS_EQUAL
 #include "seth_weno_js_body.INC"
+#undef SETH_JS_ROWS_EQUAL
    endsubroutine seth_weno1_js
 
    pure subroutine seth_weno1_js_wr(vp, vm, eps, rmu, rp, rm, wrp, wrm)
@@ -65,7 +67,9 @@ contains
    real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO1_JS_L
    real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO1_JS_DQ
 #define SETH_WR
+#define SETH_JS_ROWS_EQUAL
 #include "seth_weno_js_body.INC"
+#undef SETH_JS_ROWS_EQUAL
 #undef SETH_WR
    endsubroutine seth_weno1_js_wr
 
@@ -77,7 +81,9 @@ contains
    real(R_P),    parameter :: WP(1:2,0:S-1,0:S-1) = WENO1_JS_INTERP_P
    real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO1_JS_L
    real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO1_JS_DQ
+#define SETH_JS_ROWS_EQUAL
 #include "seth_weno_js_body.INC"
+#undef SETH_JS_ROWS_EQUAL
    endsubroutine seth_weno1_js_interp
 
    pure subroutine seth_weno1_js_interp_wr(vp, vm, eps, rmu, rp, rm, wrp, wrm)
@@ -89,7 +95,9 @@ contains
    real(R_P),    parameter :: WL(0:S-1,0:S-1,0:S-1) = WENO1_JS_L
    real(R_P),    parameter :: WDQ(0:S-1,0:S-1) = WENO1_JS_DQ
 #define SETH_WR
+#define SETH_JS_ROWS_EQUAL
 #include "seth_weno_js_body.INC"
+#undef SETH_JS_ROWS_EQUAL
 #undef SETH_WR
    endsubroutine seth_weno1_js_interp_wr
 

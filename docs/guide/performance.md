@@ -12,6 +12,22 @@ since its issue 139) on the same stencils and memory traffic
 | WENO-5, one i9-13900KF core, gfortran | 23.1 | 21.3 (SETH 0.92x) | 49.8 |
 | WENO-7, one core, gfortran | 34.6 | 38.2 (1.10x) | 78.3 |
 
+**Since issues #11 and #8 (2026-11-30).** The indicators as sums of squares ($S(S-1)/2 + 2S$ multiplications per
+indicator against $2S^2$) and the mirror order made every WENO-JS kernel cheaper. Three interleaved runs of the commit
+before them (bdebf94) and after, same machine and day, ns per face (`s07` of the night's log; GPU $2^{24}$ faces,
+CPU one core and $2^{20}$ faces, 15 passes):
+
+| ns per face | before | after | |
+|---|---|---|---|
+| WENO-1 / 3 / 5 / 7 / 9, RTX 4070 | 0.179 / 0.474 / 0.986 / 1.788 / 2.980 | 0.131 / 0.414 / 0.809 / 1.329 / 2.000 | 0.67 to 0.87x |
+| WENO-5/7/9 `_interp_wr`, RTX 4070 | 1.197 / 2.092 / 3.329 | 1.013 / 1.631 / 2.393 | 0.72 to 0.85x |
+| WENO4/6/8-C, RTX 4070 | 0.736 / 1.266 / 2.078 | 0.680 / 1.090 / 1.624 | 0.78 to 0.92x |
+| WENO-5/7/9, one i9-13900KF core, gfortran | 29.4 / 46.3 / 62.1 | 10.3 / 27.6 / 39.1 | 0.35 to 0.63x (spread 2 to 7 ns) |
+
+The table above (2026-11-17) is kept as measured. WENO-1 reads its own tables (its two rows are equal): the two-row
+copies the other widths read for the mirror order doubled its cost on the GPU (0.257 ns per face), which no other width
+showed.
+
 ![ns per face of SETH's kernels and ADAM's, on the RTX 4070 and on one CPU core with gfortran and nvfortran](/guide/perf-kernels.png)
 
 *GPU: the median of four runs of the program, the error bar their spread (the wide bar of SETH's WENO-5 is the first

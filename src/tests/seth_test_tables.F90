@@ -17,7 +17,7 @@ program seth_test_tables
 !< - WENO-JS tables: each interface's weights sum to 1; the candidates and the optimal combination exact below 2S-1
 !<   (cell averages; point values for the interpolation tables); the indicators 0 on constants and WENO<N>_JS_D_SCALE
 !<   on unit slope; the same indicators as sums of squares (seth_weno_js_ldl_tables, issue #11) likewise, with pivots
-!<   >= 0 and the last one 0.
+!<   >= 0 and the last one 0. WENO-1's two table rows equal (its kernels read them directly, issue #11 2.2).
 !< - The non-polynomial tables of issue #6 (seth_nonpoly_tables, written by scripts/gen_nonpoly_tables.py): every
 !<   polynomial row NP_RBF_P(:,mask) zero outside its stencil and exact on cell averages below its width (the masks
 !<   1, 2, 4 three points, 3 and 5 four points, 0 and 7 five points; 6, TENO5's renormalised weights, below 3); the pair
@@ -89,6 +89,11 @@ call js('weno7_js', 4, WENO7_JS_A, WENO7_JS_P, WENO7_JS_D, WENO7_JS_D_SCALE, WEN
 call js('weno9_js', 5, WENO9_JS_A, WENO9_JS_P, WENO9_JS_D, WENO9_JS_D_SCALE, WENO9_JS_INTERP_A, WENO9_JS_INTERP_P, &
         WENO9_JS_L, WENO9_JS_DQ)
 call nonpoly
+! WENO-1's table rows are equal: its kernels read them directly (SETH_JS_ROWS_EQUAL in seth_weno_js), not the two-row
+! copies of row 2 the other widths read
+if (any(WENO1_JS_A(1,:) /= WENO1_JS_A(2,:)) .or. any(WENO1_JS_P(1,:,:) /= WENO1_JS_P(2,:,:)) .or. &
+    any(WENO1_JS_INTERP_A(1,:) /= WENO1_JS_INTERP_A(2,:)) .or. &
+    any(WENO1_JS_INTERP_P(1,:,:) /= WENO1_JS_INTERP_P(2,:,:))) call fail('WENO-1 table rows differ')
 if (.not.passed) error stop 'a compiled table lost a property'
 print '(A)', 'seth_test_tables: ok'
 
