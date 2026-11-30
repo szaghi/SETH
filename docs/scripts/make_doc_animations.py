@@ -133,13 +133,15 @@ def render(name: str, x: np.ndarray, t: np.ndarray, curves: list[tuple[str, np.n
             shutil.rmtree(tmp, ignore_errors=True)
 
 
-def encode(tmp: Path, out: Path, name: str, th: Theme, fps: int, width: int, last: int) -> None:
-    """The frames tmp/f%04d.png to webm, mp4 and the poster (the last frame)."""
+def encode(tmp: Path, out: Path, name: str, th: Theme, fps: int, width: int, last: int, bitexact: bool = False) -> None:
+    """The frames tmp/f%04d.png to webm, mp4 and the poster (the last frame). bitexact: no random segment UID and no
+    encoder string in the webm, so that a rerun writes the same bytes (the tutorial's casts; off for the others)."""
     out.mkdir(parents=True, exist_ok=True)
     base = out / f'{name}-{th.name}'
     scale = f'scale={width}:-2:flags=lanczos'
+    exact = ['-fflags', '+bitexact', '-flags:v', '+bitexact'] if bitexact else []
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(fps), '-i', str(tmp / 'f%04d.png'),
-                    '-vf', scale, '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-pix_fmt', 'yuv420p',
+                    '-vf', scale, '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-pix_fmt', 'yuv420p', *exact,
                     f'{base}.webm'], check=True)
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(fps), '-i', str(tmp / 'f%04d.png'),
                     '-vf', scale, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
@@ -149,8 +151,9 @@ def encode(tmp: Path, out: Path, name: str, th: Theme, fps: int, width: int, las
     print(f'  {base}.{{webm,mp4,png}}')
 
 
-def animate(name: str, nframes: int, draw, out: Path, fps: int, width: int, size: tuple[float, float]) -> None:
-    """One animation in both themes, each frame drawn by draw(fig, frame, theme)."""
+def animate(name: str, nframes: int, draw, out: Path, fps: int, width: int, size: tuple[float, float],
+            bitexact: bool = False) -> None:
+    """One animation in both themes, each frame drawn by draw(fig, frame, theme); bitexact: see encode."""
     for th in THEMES:
         tmp = Path(tempfile.mkdtemp(prefix=f'seth-{name}-'))
         try:
@@ -164,7 +167,7 @@ def animate(name: str, nframes: int, draw, out: Path, fps: int, width: int, size
                     draw(fig, f, th)
                     fig.savefig(tmp / f'f{f:04d}.png')
                     plt.close(fig)
-            encode(tmp, out, name, th, fps, width, nframes - 1)
+            encode(tmp, out, name, th, fps, width, nframes - 1, bitexact)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

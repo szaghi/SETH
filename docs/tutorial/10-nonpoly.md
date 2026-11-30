@@ -26,6 +26,10 @@ together read the twelve cells $-5..6$, so the solver needs **six ghost cells**.
 
 <<< @/examples/output/t10_nonpoly.txt{text}
 
+![The square wave after one period: TENO5, TENO5-DR, TENO5-THINC and TENO5-RBF+DR against the exact profile, with a zoom on the jump at x = 0.75](/tutorial/t10-nonpoly.png)
+
+*After one period on 200 cells: the overrides steepen the jump that TENO5 spreads over six cells; DR and RBF+DR to two, THINC to four.*
+
 DR keeps each jump within 2 cells and THINC within 4, against TENO5's 6, with no new extrema, and the $L_1$ error
 falls by a factor of 2 to 2.8. The two schemes with the DR override, DR alone and the complete scheme of Liang & Fu
 (2024) with its Gaussian-RBF rows, have the smallest errors, 4% apart: their order on this problem is within the reach

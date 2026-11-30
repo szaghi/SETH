@@ -24,6 +24,10 @@ The advection of chapter 3, one period on 200 cells:
 
 <<< @/examples/output/t09_hybrid.txt{text}
 
+![The hybrid after one period against TENO5, linear5 and the exact solution, and the faces where it calls TENO5](/tutorial/t09-hybrid.png)
+
+*Top: the hybrid lies on TENO5, without linear5's oscillations. Bottom: the faces where the sensor calls TENO5, 10 of 201 on the initial profile and 12 after one period, at the edges of the square wave.*
+
 The hybrid calls TENO5 at 6.8% of the faces, around the edges of the square wave and the steep flanks of the bump,
 and the linear scheme everywhere else. Its error is TENO5's to 1%; its oscillations are those of the faces where the
 linear scheme sits next to a nonlinear face, $3\cdot10^{-4}$, against the linear scheme's $7.5\cdot10^{-2}$.

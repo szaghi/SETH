@@ -31,6 +31,10 @@ kernel, cell 0 is cell $i$.
 
 <<< @/examples/output/t02_line.txt{text}
 
+![Left states of WENO5-JS, WENO-Z5 and TENO5 on 20 cells of a sine, and their errors against the exact values](/tutorial/t02-line.png)
+
+*N = 20: the left states on the sine (top) and their error against the exact point value (bottom). WENO5-JS's error is ten times that of WENO-Z5 and TENO5, whose curves coincide.*
+
 All three schemes converge at fifth order. WENO5-JS's error is ten times the others': at the two extrema of the sine
 its weights stray from the linear ones by more than the design allows (a critical point). WENO-Z and TENO were
 built against this ([A2](/verification/accuracy/critical-points)).

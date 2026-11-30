@@ -28,6 +28,10 @@ both in the setting of Henrick et al. (2005), finite differences at the critical
 
 <<< @/examples/output/t05_teno.txt{text}
 
+![TENO5's flagged faces and its left states against linear5's on two sines, a narrow Gaussian and two steps](/tutorial/t05-teno.png)
+
+*The four fields on 64 cells, $C_T$ = `SETH_TENO5_CT`: the ticks under each field mark the faces where TENO5 is not its linear scheme. None on the sines, 30 on the Gaussian's flanks, 10 at the two steps, where linear5 overshoots.*
+
 - On the sines, even at 4 cells per wave, TENO5 is its linear scheme at every face, for every cutoff.
 - At the two steps, 10 faces (the five whose stencils cross each step) drop candidates, whatever the cutoff.
 - The Gaussian of 2.6 cells is where the cutoff matters: a larger $C_T$ drops candidates at more faces. TENO's

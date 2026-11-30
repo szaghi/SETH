@@ -38,6 +38,10 @@ left-biased one. So the right state of the mirrored data is the left state of th
 
 <<< @/examples/output/t01_face.txt{text}
 
+![The six cells around one face, smooth data and a step, with the left and right states of WENO5-JS and linear5](/tutorial/t01-face.png)
+
+*The six cells `-2:3` of the face (dotted line) and the stencil each state reads. On the sine the four states sit on the exact value; across the step WENO5-JS returns 1 on both sides, linear5 1.05 and 1.18.*
+
 - On smooth data both schemes are within $10^{-5}$ of the exact value, and the weights ratios are near 1.
 - Across the jump, the linear scheme overshoots to 1.05 and 1.18. WENO5-JS puts all the weight on the candidate
   stencils that stay on the side of the 1s, and returns 1: the weights ratios are 0.

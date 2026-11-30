@@ -46,6 +46,10 @@ Built with nvfortran and OpenACC (`example-t11-nvf-oac`), on the GPU, captured a
 
 <<< @/examples/device/t11_gpu.txt{text}
 
+![Nanoseconds per face of six SETH kernels, one CPU core against the RTX 4070, log scale](/tutorial/t11-gpu.png)
+
+*What the device buys, kernel by kernel: ns per face on one i9-13900KF core (gfortran) and on the RTX 4070 (nvfortran, OpenACC), from SETH's benchmark `seth_bench_weno`, not this chapter's program, which prints no times ($2^{24}$ faces, `notes/m4-bench-data/`, series 31).*
+
 The same numbers to the printed digits. The two builds need not agree bitwise: nvfortran contracts multiplications
 and additions into fused multiply-adds and gfortran does not; how far apart they may be, kernel by kernel, is
 [C5](/verification/contracts/device).

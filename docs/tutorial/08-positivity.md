@@ -30,6 +30,10 @@ reflect off the walls and collide.
 
 <<< @/examples/output/t08_positivity.txt{text}
 
+![Blast waves: density and pressure at the last admissible time of the run without the limiter, with and without it, and the density at t = 0.038 with the limiter](/tutorial/t08-positivity.png)
+
+*Left and centre: the last admissible state of the run without the limiter, t = 0.01097, against the limited run at the same time: they differ by 1% in density and 7% in pressure, and show no vacuum: the negative value appears within the step that starts there. Right: the limited run at the final time.*
+
 Without the limiter TENO5 produces a negative pressure in the first third of the run. With it, the run reaches the
 final time; the limiter acted on 225 face fluxes over the whole run, and left every other flux unchanged.
 

@@ -30,6 +30,10 @@ This is finite differences: the cells hold point values and the face fluxes are 
 
 <<< @/examples/output/t07_euler.txt{text}
 
+![Sod's shock tube with TENO5: density against the exact one, velocity and pressure, characteristic against component-wise splitting, and a zoom on the velocity plateau](/tutorial/t07-euler.png)
+
+*Sod at t = 0.2, 200 points. The two splittings look alike at this scale; on the $u^*$ plateau (bottom right) the component-wise one oscillates by up to $6.5\cdot10^{-3}$, the characteristic one by $6\cdot10^{-4}$.*
+
 - The exact solution is computed by the program (Toro's Newton iteration on the pressure between the waves).
 - The characteristic splitting has the smaller $L_1$ error, and its velocity overshoots the exact plateau $u^*$ by
   $6\cdot10^{-4}$.

@@ -28,6 +28,10 @@ affine-invariant descaler, and add the mean back:
 
 <<< @/examples/output/t04_weights.txt{text}
 
+![Overshoot of the right state and weights ratio against the scale of the step, rmu = 1 against the descaler](/tutorial/t04-weights.png)
+
+*The step times a scale from 1 to $10^{-8}$. With `rmu = 1`, below a scale of about $3\cdot10^{-3}$ ($\text{scale}^2 \lesssim \varepsilon$, shaded) the weights turn linear ($w_r \to 1$) and the overshoot grows to linear5's 18%; with the descaler both stay 0 at every scale.*
+
 - With `rmu = 1` the step of height 1 is reconstructed without overshoot, but at $10^{-4}$ the regulariser
   $\varepsilon = 10^{-6}$ swamps the indicators: the weights become the linear ones and the state overshoots by 18%
   of the jump, as the linear scheme of chapter 1 does.
