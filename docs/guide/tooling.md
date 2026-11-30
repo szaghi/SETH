@@ -41,6 +41,8 @@ The build modes of `fobos` and the scripts of the repository, each with what it 
 | `scripts/check_papers.py` | checks SETH's tables and constants against the papers they come from, in exact arithmetic |
 | `scripts/check_literals.py` | finds the kind-sensitive real literals outside `seth_kind_parameters` |
 | `scripts/gen_weno_js_tables.py` | generates `seth_weno_js_tables` from ADAM's WENO initialisers (an ADAM commit before ba37c4cb, which deleted them) |
+| `scripts/gen_weno_js_ldl.py` | generates `seth_weno_js_ldl_tables`, the WENO-JS smoothness indicators as sums of squares: the exact LDL^T of `seth_weno_js_tables`' `WENO<N>_JS_D`, checked in rational arithmetic (`--check`: the file on disk is up to date) |
+| `scripts/seth_tables_exact.py` | the exact-arithmetic helpers the generators share (`ldl()`) |
 | `scripts/gen_z_teno_tables.py` | generates `seth_z_teno_tables`, the descriptors of WENO-Z, TENO and the linear schemes |
 | `scripts/gen_nonpoly_tables.py` | generates `seth_nonpoly_tables`, the constants of the non-polynomial schemes |
 | `scripts/gen_weno6_tables.py` | generates `seth_point_weno6_tables`, the weights of `seth_weno6_point`, from their definition, and checks them against ADAM's seam tables; also `seth_point_weno6_cases.INC`, the same weights written out by `t4` for the kernel (`--check`: both files on disk are up to date) |

@@ -2,7 +2,7 @@
 
 | ID | Group | Type | Backends | Figure | Programs |
 |---|---|---|---|---|---|
-| C3 | Contracts | C | Python (exact rationals); CPU | no | `scripts/gen_weno_js_tables.py`, `scripts/gen_z_teno_tables.py`, `seth_test_tables` |
+| C3 | Contracts | C | Python (exact rationals); CPU | no | `scripts/gen_weno_js_tables.py`, `scripts/gen_weno_js_ldl.py`, `scripts/gen_z_teno_tables.py`, `seth_test_tables` |
 
 ## Case and scope
 
@@ -25,6 +25,7 @@ The generators check, in exact arithmetic:
 | the TENO6 interpolation weights 15/32, 5/16, 1/32, 3/16 | derived: positive, 6th order (no published set) |
 | the order of every $\tau$, on cell averages and on point values of a generic polynomial (not exp) | Z3 3, Z5 5, Z7 7, Z9 7, TENO5 5, TENO6 6 on both |
 | the $LDL^T$ factors reproduce every indicator exactly (indicators are sums of squares: $\beta \ge 0$ by construction) | the indicator |
+| the WENO-JS indicators' $LDL^T$ (`gen_weno_js_ldl.py`): exact reconstruction of `WENO<N>_JS_D`, pivots $> 0$ but the last, which is 0, every factor with a positive pivot annihilating constants, factored and raw forms equal on random rational stencils | `WENO<N>_JS_D` |
 
 `seth_test_tables` re-checks the compiled constants: candidates and linear schemes exact, weights summing to 1 and
 positive, indicators 0 on constants and 1 (or the Balsara–Shu scale) on unit slope, $\tau$ of its order on data of

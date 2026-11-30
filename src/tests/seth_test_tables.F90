@@ -16,7 +16,8 @@ program seth_test_tables
 !<   below the scheme's order; tau (the reconstruction indicators on point values) of its order on point values of g.
 !< - WENO-JS tables: each interface's weights sum to 1; the candidates and the optimal combination exact below 2S-1
 !<   (cell averages; point values for the interpolation tables); the indicators 0 on constants and WENO<N>_JS_D_SCALE
-!<   on unit slope.
+!<   on unit slope; the same indicators as sums of squares (seth_weno_js_ldl_tables, issue #11) likewise, with pivots
+!<   >= 0 and the last one 0.
 !< - The non-polynomial tables of issue #6 (seth_nonpoly_tables, written by scripts/gen_nonpoly_tables.py): every
 !<   polynomial row NP_RBF_P(:,mask) zero outside its stencil and exact on cell averages below its width (the masks
 !<   1, 2, 4 three points, 3 and 5 four points, 0 and 7 five points; 6, TENO5's renormalised weights, below 3); the pair
@@ -27,6 +28,7 @@ program seth_test_tables
 use seth
 use seth_test_parameters, only : ORDERS_AT_FLOOR_OK, TAU_FLOOR, TAU_ORDER_LOSS, TOL_TABLES
 use seth_weno_js_tables
+use seth_weno_js_ldl_tables
 use seth_z_teno_tables
 use seth_nonpoly_tables, only : NP_RBF_P, NP_RBF_C, SETH_DR_T1, SETH_DR_T2
 use seth_test_functions, only : gfun, gavg
@@ -78,10 +80,14 @@ call interp_descriptor('teno5_interp', 5, 5._R_P, TENO5_NC, TENO5_MAXW, TENO5_CL
                        TENO5_INTERP_D, TENO5_L, TENO5_DQ, TENO5_TC, TENO5_TG, TENO5_GLO, TENO5_GW, TENO5_LG, TENO5_DG)
 call interp_descriptor('teno6_interp', 6, 6._R_P, TENO6_NC, TENO6_MAXW, TENO6_CLO, TENO6_CW, TENO6_INTERP_P, &
                        TENO6_INTERP_D, TENO6_L, TENO6_DQ, TENO6_TC, TENO6_TG, TENO6_GLO, TENO6_GW, TENO6_LG, TENO6_DG)
-call js('weno3_js', 2, WENO3_JS_A, WENO3_JS_P, WENO3_JS_D, WENO3_JS_D_SCALE, WENO3_JS_INTERP_A, WENO3_JS_INTERP_P)
-call js('weno5_js', 3, WENO5_JS_A, WENO5_JS_P, WENO5_JS_D, WENO5_JS_D_SCALE, WENO5_JS_INTERP_A, WENO5_JS_INTERP_P)
-call js('weno7_js', 4, WENO7_JS_A, WENO7_JS_P, WENO7_JS_D, WENO7_JS_D_SCALE, WENO7_JS_INTERP_A, WENO7_JS_INTERP_P)
-call js('weno9_js', 5, WENO9_JS_A, WENO9_JS_P, WENO9_JS_D, WENO9_JS_D_SCALE, WENO9_JS_INTERP_A, WENO9_JS_INTERP_P)
+call js('weno3_js', 2, WENO3_JS_A, WENO3_JS_P, WENO3_JS_D, WENO3_JS_D_SCALE, WENO3_JS_INTERP_A, WENO3_JS_INTERP_P, &
+        WENO3_JS_L, WENO3_JS_DQ)
+call js('weno5_js', 3, WENO5_JS_A, WENO5_JS_P, WENO5_JS_D, WENO5_JS_D_SCALE, WENO5_JS_INTERP_A, WENO5_JS_INTERP_P, &
+        WENO5_JS_L, WENO5_JS_DQ)
+call js('weno7_js', 4, WENO7_JS_A, WENO7_JS_P, WENO7_JS_D, WENO7_JS_D_SCALE, WENO7_JS_INTERP_A, WENO7_JS_INTERP_P, &
+        WENO7_JS_L, WENO7_JS_DQ)
+call js('weno9_js', 5, WENO9_JS_A, WENO9_JS_P, WENO9_JS_D, WENO9_JS_D_SCALE, WENO9_JS_INTERP_A, WENO9_JS_INTERP_P, &
+        WENO9_JS_L, WENO9_JS_DQ)
 call nonpoly
 if (.not.passed) error stop 'a compiled table lost a property'
 print '(A)', 'seth_test_tables: ok'
@@ -291,11 +297,12 @@ contains
    enddo
    endfunction betag
 
-   subroutine js(name, s, a, p, d, scale, ai, pi_)
+   subroutine js(name, s, a, p, d, scale, ai, pi_, l, dq)
    character(*), intent(in) :: name
    integer,      intent(in) :: s
    real(R_P),    intent(in) :: a(1:2,0:s-1), p(1:2,0:s-1,0:s-1), d(0:s-1,0:s-1,0:s-1), scale
    real(R_P),    intent(in) :: ai(1:2,0:s-1), pi_(1:2,0:s-1,0:s-1)
+   real(R_P),    intent(in) :: l(0:s-1,0:s-1,0:s-1), dq(0:s-1,0:s-1) !< The indicators as sums of squares (issue #11).
    real(R_P)                :: face, lin, val, b, u(-8:8)
    integer(I4P)             :: f, k, c, n, m, s2, s3, t
    print '(A)', name
@@ -329,8 +336,29 @@ contains
       b = 0._R_P
       do s2=0, s-1 ; do s3=0, s-1 ; b = b + d(s3,s2,k)*u(k-s3)*u(k-s2) ; enddo ; enddo
       if (abs(b - scale) > TOL*scale*100._R_P) call fail('indicator not D_SCALE on unit slope')
+      ! the same indicators as sums of squares (seth_weno_js_ldl_tables, issue #11): DQ >= 0, the last pivot 0, blind
+      ! to constants, D_SCALE on unit slope
+      if (any(dq(:,k) < 0._R_P) .or. dq(s-1,k) /= 0._R_P) call fail('LDL pivots')
+      do m=-8, 8 ; u(m) = 1._R_P ; enddo
+      if (abs(ldl_is(s, k, l, dq, u)) > TOL*scale) call fail('LDL indicator not blind to constants')
+      do m=-8, 8 ; u(m) = real(m, R_P) ; enddo
+      if (abs(ldl_is(s, k, l, dq, u) - scale) > TOL*scale*100._R_P) call fail('LDL indicator not D_SCALE on unit slope')
    enddo
    endsubroutine js
+
+   pure function ldl_is(s, k, l, dq, u) result(r)
+   !< IS_k = sum_{i<S-1} DQ(i,k) (sum_{a>=i} L(a,i,k) u(k-a))^2 (seth_weno_js_ldl_tables, issue #11).
+   integer,      intent(in) :: s, k
+   real(R_P),    intent(in) :: l(0:s-1,0:s-1,0:s-1), dq(0:s-1,0:s-1), u(-8:8)
+   real(R_P)                :: r, t
+   integer(I4P)             :: i, j
+   r = 0._R_P
+   do i=0, s-2
+      t = 0._R_P
+      do j=i, s-1 ; t = t + l(j,i,k)*u(k-j) ; enddo
+      r = r + dq(i,k)*(t*t)
+   enddo
+   endfunction ldl_is
 
    pure function tau_observed(tau) result(o)
    !< The order of tau on the finest pair of h (0.2, 0.1, 0.05, 0.025) whose finer tau is above TAU_FLOOR (R8P 0: the

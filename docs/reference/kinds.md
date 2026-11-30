@@ -46,6 +46,7 @@ Every coefficient of every scheme is a named constant, written by a generator sc
 | Module | Generator | Content |
 |---|---|---|
 | `seth_weno_js_tables` | `scripts/gen_weno_js_tables.py` | WENO-JS's (ADAM's) candidate, weight and indicator coefficients (`WENO5_JS_A`, `WENO5_JS_P`, `WENO5_JS_D`, ...) |
+| `seth_weno_js_ldl_tables` | `scripts/gen_weno_js_ldl.py` | WENO-JS's indicators as sums of squares: the factors `WENO<N>_JS_L` and pivots `WENO<N>_JS_DQ` of the exact LDL^T of `WENO<N>_JS_D` |
 | `seth_z_teno_tables` | `scripts/gen_z_teno_tables.py` | the descriptors of WENO-Z, TENO and the linear schemes: candidate cells (`*_CLO`, `*_CW`), face coefficients (`*_P`), indicator factors (`*_L`, `*_DQ`, `*_LG`, `*_DG`), linear weights (`*_D`), $\tau$ coefficients (`*_TC`, `*_TG`), linear rows (`LIN<N>_C`) |
 | `seth_nonpoly_tables` | `scripts/gen_nonpoly_tables.py` | the rows of stencil targeting and of the RBF correction, DR's steepnesses |
 | `seth_point_weno6_tables` | `scripts/gen_weno6_tables.py` | the linear and cubic weights of `seth_weno6_point` by target (`WENO6_POINT_D`, `WENO6_POINT_W`), derived from their definition and asserted equal to ADAM's seam tables |
