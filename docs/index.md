@@ -69,7 +69,7 @@ features:
       width: 44
       height: 44
     title: Verification you can read
-    details: Forty-three programs, also the test suite. Orders at a point, at critical points and over whole domains, invariances, golden values, Sod, Lax, 123, Shu–Osher and the blast wave, Burgers against its exact solution, spectral properties, the non-polynomial schemes in 1-D and 2-D; figures and animations on every case page.
+    details: Forty-four programs, also the test suite. Orders at a point, at critical points and over whole domains, invariances, golden values, Sod, Lax, 123, Shu–Osher and the blast wave, Burgers against its exact solution, spectral properties, the non-polynomial schemes in 1-D and 2-D; figures and animations on every case page.
     link: /verification/
     linkText: Verification
   - icon:
@@ -132,7 +132,7 @@ Pick a scheme: the stencil it reads, its name and its call follow.</p>
 git clone https://github.com/szaghi/SETH && cd SETH
 fobis fetch                                                   # PENF, FUNDAL, SELAH
 fobis build --mode static-gnu                                 # lib/gnu/static/libseth.a
-fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the 43 test programs
+fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the 44 test programs
 ```
 
 ```ini [FoBiS dependency]

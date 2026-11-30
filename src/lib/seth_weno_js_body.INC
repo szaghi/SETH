@@ -11,12 +11,18 @@
    ! read row 2 of the tables: the right state is the left state's arithmetic on the mirrored values, so a stencil and
    ! its mirror image give the swapped states and weights ratios bit for bit. ADAM's order (the default) sums the
    ! image's candidates in the reverse order: its ratios differ from the image's by up to 1e-8 relative.
+   ! With SETH_IS defined (test code: seth_test_js_is), the routine also returns the smoothness indicators of each state,
+   ! isp(k) and ism(k); no library kernel defines it.
    real(R_P), intent(in)  :: vp(1-S:S) !< Values reconstructed with a left bias (cells 1-S..S-1 used).
    real(R_P), intent(in)  :: vm(1-S:S) !< Values reconstructed with a right bias (cells 2-S..S used).
    real(R_P), intent(in)  :: eps       !< Regulariser of the smoothness indicators.
    real(R_P), intent(in)  :: rmu       !< Inverse descaler of the smoothness indicators (1: Jiang-Shu weights).
    real(R_P), intent(out) :: rp        !< Left state at the face, from vp.
    real(R_P), intent(out) :: rm        !< Right state at the face, from vm.
+#ifdef SETH_IS
+   real(R_P), intent(out) :: isp(0:S-1) !< Smoothness indicators of the left state (test code).
+   real(R_P), intent(out) :: ism(0:S-1) !< Smoothness indicators of the right state, ADAM's row 1 (test code).
+#endif
 #ifdef SETH_WR
    real(R_P), intent(out) :: wrp       !< Weights ratio of the left state, min_k w_k/d_k: 1 smooth, toward 0 rough.
    real(R_P), intent(out) :: wrm       !< Weights ratio of the right state.
@@ -136,6 +142,10 @@
    enddo
    rm = r(1)
    rp = r(2)
+#ifdef SETH_IS
+   ism = is(1,:)
+   isp = is(2,:)
+#endif
 #ifdef SETH_WR
    do f=1, 2
       wr(f) = w(f,0) / SETH_WA(f,0)

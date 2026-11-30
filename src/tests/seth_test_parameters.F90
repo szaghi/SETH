@@ -29,11 +29,16 @@ public :: TAU_FLOOR, TAU_ORDER_LOSS, CENTRAL_FLOOR_N, BURGERS_FLOOR_N, EULER_FLO
 public :: POS_RANGE_EXP, SMALL_STEP, AI_STEP_TOL, SENSOR_SCALES, SENSOR_FLOW_RATIO, CENTRED_ORDER_LOSS
 public :: NP_FLAGS_EPS, NP_TOL, NP_GUARD_SCALE, NP_OFFSET_TOL, NP_NOISE_FLOOR
 public :: MIRROR_AMPS, TOL_GOLDEN_WR_SYM, AI_STEP_TOL_SYM
+public :: CANCEL_OFFSETS, CANCEL_CTL, CANCEL_CTL_MIN
 public :: TOL_BOUNDS, TOL_THETA, TOL_PROPERTIES, TOL_X, TOL_ANTIDISSIPATION, TOL_TABLES, TOL_ADR, TOL_CONSERVATION
 
 #if defined _R_P_IS_R4P
 ! R4P: epsilon 1.2e-7, smallest normal 1.2e-38. Provisional (phase 4 measures): see the module's notes.
 character(*), parameter :: GOLDEN_FILE = 'src/tests/golden/seth_golden_r4_v5.txt' !< The R4P golden values.
+real(R_P),    parameter :: CANCEL_OFFSETS(4) = [0._R_P, 1.e1_R_P, 1.e2_R_P, 1.e3_R_P] !< seth_test_cancellation's offsets C
+                                                   !< on data of unit variation: up to C/eps = 1e10 (as 1e8 in R8P: 7e23).
+integer,      parameter :: CANCEL_CTL = 3              !< Its control offset (1e2): the raw form's error (19 relative
+real(R_P),    parameter :: CANCEL_CTL_MIN = 1.e-4_R_P  !< measured, gfortran), must exceed this.
 real(R_P),    parameter :: MIRROR_AMPS(4) = [1._R_P, 1.e-2_R_P, 1.e-4_R_P, 1.e-6_R_P] !< seth_test_mirror's noise
                                                    !< amplitudes on a ramp of slope 0.01: down to 8 ulps of 1.
 integer,      parameter :: GOLDEN_SCALE_EXP0 = -60 !< The golden file's scaled stencils: data times 2^-60 ..
@@ -202,6 +207,10 @@ real(R_P), parameter :: TOL_CONSERVATION    = 6.e-5_R_P !< Round-off: 1e-13 in u
 #else
 ! R8P: the values the suite was verified with.
 character(*), parameter :: GOLDEN_FILE = 'src/tests/golden/seth_golden_v10.txt' !< The R8P golden values.
+real(R_P),    parameter :: CANCEL_OFFSETS(4) = [0._R_P, 1.e2_R_P, 1.e4_R_P, 1.e8_R_P] !< seth_test_cancellation's offsets C
+                                                   !< on data of unit variation (issue #11).
+integer,      parameter :: CANCEL_CTL = 3              !< Its control offset (1e4): the raw form's error (4e-4 relative
+real(R_P),    parameter :: CANCEL_CTL_MIN = 1.e-8_R_P  !< measured, gfortran), must exceed this (issue #11).
 real(R_P),    parameter :: MIRROR_AMPS(4) = [1._R_P, 1.e-3_R_P, 1.e-6_R_P, 1.e-9_R_P] !< seth_test_mirror's noise
                                                    !< amplitudes on a ramp of slope 0.01: down to 4500 ulps of 1.
 integer,      parameter :: GOLDEN_SCALE_EXP0 = -498 !< The golden file's scaled stencils: data times 2^-498 .. 2^96

@@ -13,7 +13,7 @@ The tests compute in the library's kind `R_P`. Their kind-sensitive literals (to
 magnitudes) live in `src/tests/seth_test_parameters.F90`, one set per kind, and `scripts/check_literals.py` fails on
 any left in a program. The R4P build (`fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4`)
 leaves out the four comparisons with ADAM, which are R8P only, has its own golden file
-(`src/tests/golden/seth_golden_r4_v5.txt`), and passes its 39 programs on gfortran; the 37 that preceded
+(`src/tests/golden/seth_golden_r4_v5.txt`), and passes its 40 programs on gfortran; the 37 that preceded
 `seth_test_weno6_point` (issue #7, E2) and `seth_test_mirror` (issue #8) also on nvfortran and ifx and in the OpenACC build on the GPU. Its
 expectations are measured in R4P, the worst of the three compilers plus 5 %, each with its derivation next to it; the R8P set keeps every test as it was. What R4P changes:
 
@@ -42,6 +42,7 @@ expectations are measured in R4P, the worst of the three compilers plus 5 %, eac
 | `seth_test_central_adam` | `seth_keep_pe6` bitwise equal to ADAM's former `compute_kep_flux`, `seth_ducros` to `compute_ducros` (R8P only) | [H2](./hybrids/central) |
 | `seth_test_weno_js_order` | WENO-JS design order, reconstruction and interpolation; the `_sym` kernels within 0.05 of the plain ones' | [A1](./accuracy/order-of-accuracy) |
 | `seth_test_mirror` | a stencil and its mirror image (vp' = mirror(vm), vm' = mirror(vp)) give the swapped states and weights ratios bit for bit, $10^6$ ramps with noise of amplitude 1 to $10^{-9}$ per kernel: the `_sym` WENO-JS kernels (also with $r_\mu$ from the `_sym` descalers), WENO-Z5 and TENO5 (and their interpolations) checked; the default WENO-JS kernels reported, not checked (ADAM's evaluation order: WENO-5/7/9 differ on about 100 % of the ratios, by up to $10^{-8}$ relative; [issue #8](https://github.com/szaghi/SETH/issues/8)) | [C2](./contracts/properties#mirror-symmetry-bit-for-bit) |
+| `seth_test_cancellation` | the WENO-JS indicators of $v$ and $v + C$ ($C$ up to $10^8$, applied exactly) and the states against $r(v) + C$, on smooth and rough stencils; the indicators through the library's body compiled with `SETH_IS` (`seth_test_js_is`), its states bitwise the kernels' ([issue #11](https://github.com/szaghi/SETH/issues/11)) | [C2](./contracts/properties#indicators-of-v-c-cancellation) |
 | `seth_test_weno_js_eno` | WENO-JS across a unit step at every cell boundary | [C2](./contracts/properties) |
 | `seth_test_wenoz` | WENO-Z order, ENO, mirror; reconstruction and interpolation | [A1](./accuracy/order-of-accuracy), [C2](./contracts/properties) |
 | `seth_test_teno` | TENO order, linear scheme on smooth data, cutoff, large jump, mirror; reconstruction and interpolation | [A1](./accuracy/order-of-accuracy), [C2](./contracts/properties) |

@@ -2,7 +2,7 @@
 
 | ID | Group | Type | Backends | Figure | Programs |
 |---|---|---|---|---|---|
-| C2 | Contracts | C | CPU (gfortran, nvfortran, ifx; debug and optimised) | no | `seth_test_properties`, `seth_test_weno_js_eno`, `seth_test_wenoz`, `seth_test_teno`, `seth_test_registry`, `seth_test_mirror` |
+| C2 | Contracts | C | CPU (gfortran, nvfortran, ifx; debug and optimised) | no | `seth_test_properties`, `seth_test_weno_js_eno`, `seth_test_wenoz`, `seth_test_teno`, `seth_test_registry`, `seth_test_mirror`, `seth_test_cancellation` |
 
 ## Case and scope
 
@@ -65,3 +65,23 @@ descalers](/reference/weno-js#descalers)). The `_sym` kernels with $r_\mu$ from 
 | `seth_weno_descaling` ($\sigma = 1$, reported) | 33 % (WENO-3) to 51 % (WENO-9) | 28 % to 46 % | 15 % to 33 % |
 | `seth_weno_descaling_ai` (reported) | 39 % to 57 % | 34 % to 56 % | 18 % to 38 % |
 
+
+## Indicators of v + C: cancellation
+
+A smoothness indicator does not see constants: $IS(v + C) = IS(v)$ exactly, and the states move by $C$.
+`seth_test_cancellation` ([issue #11](https://github.com/szaghi/SETH/issues/11)) measures how far the WENO-JS kernels
+are from it in floating point: 2000 smooth stencils ($\sin(0.3m + \varphi)$) and 2000 rough ones (uniform in
+$[-1, 1)$), each with an offset $C$ applied exactly ($v' = (v + C) - C$, $w = v' + C$, so any difference is the
+kernel's own round-off). The indicators come from the library's body compiled with a test switch (`SETH_IS`), whose
+states are checked bitwise against the library kernels'.
+
+The raw quadratic form $\sum_{a,b} W_D(a,b)\, u_a u_b$ adds terms of size $C^2$ whose difference is the indicator.
+gfortran 16.2 `-O3`, the error $\max_k |IS_k(w) - IS_k(v')| / \sum_k IS_k(v')$ (worst width, both states):
+
+| $C$ | $10^2$ | $10^4$ | $10^8$ |
+|---|---|---|---|
+| R8P, raw form | $3.6\times10^{-8}$ | $4.0\times10^{-4}$ | $4.3\times10^{4}$, 39 535 negative indicators |
+| R4P ($C = 10, 10^2, 10^3$), raw form | $0.19$ | $19$ | $2.0\times10^{3}$, 27 261 negative |
+
+The test asserts that it sees this defect (the control: an error above $10^{-8}$ at $C = 10^4$ in R8P, $10^{-4}$ at
+$C = 10^2$ in R4P) until the kernels evaluate the indicators as sums of squares (#11, step 1.3).
