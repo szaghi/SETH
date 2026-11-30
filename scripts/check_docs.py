@@ -29,6 +29,13 @@ Infographics (docs/.vitepress/theme/infographics -> the code):
   facts      every number and name of facts.json: the test programs of src/tests, the compilers' fobos modes and
              versions, the verification ids of the ladder, the variants, sensors and KEEP-PE orders as public names
 
+Start here and the landing page (issue #10):
+  start      the test counts the landing page and the Installation page quote equal the test programs of src/tests
+             (39-style counts: those of the R4P and offload builds, without template-r4-tests' exclusions); the
+             Installation page's mode table lists every mode of `fobis build --lmodes`, once, and no other; the
+             licence links of the License page resolve to files of the repository; the Gallery page passes
+             docs/scripts/make_gallery.py --check
+
 Pages under docs/_scratch (review pages, never committed) are not checked.
 """
 
@@ -39,6 +46,7 @@ import ast
 import json
 import operator
 import re
+import subprocess
 import sys
 import unicodedata
 from pathlib import Path
@@ -518,8 +526,75 @@ def check_facts(verbose: bool) -> None:
     report('facts', total, missing, verbose)
 
 
+def lmodes() -> tuple[list[str], str]:
+    """The modes `fobis build --lmodes` lists (the fobos [modes] list when fobis is not installed), and the source."""
+    try:
+        out = subprocess.run(['fobis', 'build', '--lmodes'], cwd=ROOT, capture_output=True, text=True, check=True,
+                             timeout=120).stdout
+    except (OSError, subprocess.SubprocessError):
+        return fobos_modes(), 'the fobos [modes] list: fobis not found'
+    return re.findall(r'^\s*-\s+"([^"]+)"', re.sub(r'\x1b\[[0-9;]*m', '', out), re.M), 'fobis build --lmodes'
+
+
+def r4_programs() -> list[Path]:
+    """The test programs of the single-precision and OpenMP-offload builds: all but the exclusions of template-r4-tests."""
+    text = (ROOT / 'fobos').read_text(encoding='utf-8')
+    block = re.search(r'^\[template-r4-tests\]\n(.*?)(?=^\[)', text, re.M | re.S)
+    excluded = set(re.findall(r'src/tests/(\S+\.F90)', block.group(1))) if block else set()
+    return [f for f in test_programs() if f.name not in excluded]
+
+
+def check_start(verbose: bool) -> None:
+    """The numbers and lists of Start here and the landing page against the repository (issue #10)."""
+    missing, total = [], 0
+    count, count_r4 = len(test_programs()), len(r4_programs())
+    words = {'forty-two': 42, 'forty-three': 43, 'forty-four': 44, 'forty-five': 45, 'forty-six': 46}
+
+    # the landing page: "the N test programs" (Quick start) and "Forty-N programs" (the verification feature)
+    home = (DOCS / 'index.md').read_text(encoding='utf-8')
+    quoted = [int(n) for n in re.findall(r'the (\d+) test programs', home)]
+    quoted += [words.get(w.lower(), -1) for w in re.findall(r'\b(\w+-\w+) programs, also the test suite', home)]
+    total += 1
+    if not quoted:
+        missing.append('docs/index.md: no test count quoted')
+    missing += [f'docs/index.md: {n} test programs quoted, src/tests has {count}' for n in quoted if n != count]
+
+    # the Installation page: the counts of its test commands and of its mode table, and the table against lmodes
+    install = (DOCS / 'guide' / 'installation.md').read_text(encoding='utf-8')
+    for line in install.splitlines():
+        for n in re.findall(r'\b(\d+)/\1 passed|the (\d+) (?:single-precision )?test programs', line):
+            total += 1
+            got = int(n[0] or n[1])
+            want = count_r4 if re.search(r'-r4\b|single[- ]precision|-omp\b|OpenMP offload', line) else count
+            if got != want:
+                missing.append(f'docs/guide/installation.md: {got} programs quoted, the build makes {want}: {line[:60]}')
+    table = re.search(r'^### Build modes\n(.*?)(?=^#)', install, re.M | re.S)
+    rows = [r for r in (table.group(1) if table else '').splitlines() if r.startswith('| `')]
+    named = [m for r in rows for m in re.findall(r'`([\w-]+)`', r.split('|')[1])]
+    modes, source = lmodes()
+    total += len(modes)
+    missing += [f'docs/guide/installation.md: mode {m} not in the table ({source})' for m in modes if m not in named]
+    missing += [f'docs/guide/installation.md: mode {m} in the table, not in {source}' for m in named if m not in modes]
+    missing += [f'docs/guide/installation.md: mode {m} twice in the table' for m in set(named) if named.count(m) > 1]
+
+    # the licence links of the License page (and of the landing page's table) resolve to files of the repository
+    for page in (DOCS / 'guide' / 'license.md', DOCS / 'index.md'):
+        for path in re.findall(r'https://github\.com/szaghi/SETH/blob/main/([^)\s#]+)', page.read_text(encoding='utf-8')):
+            total += 1
+            if not (ROOT / path).is_file():
+                missing.append(f'{page.relative_to(ROOT)}: {path} (no such file in the repository)')
+
+    # the Gallery page holds every figure and animation of docs/public, as make_gallery.py writes it
+    total += 1
+    gallery = subprocess.run([sys.executable, str(DOCS / 'scripts' / 'make_gallery.py'), '--check'],
+                             capture_output=True, text=True, check=False)
+    if gallery.returncode != 0:
+        missing += [f'docs/guide/gallery.md: {line}' for line in gallery.stderr.splitlines() if line.strip()]
+    report('start', total, missing, verbose)
+
+
 CHECKS = ('public', 'modules', 'tests', 'examples', 'modes', 'scripts', 'redirects', 'pages', 'names', 'links',
-          'anchors', 'kernels', 'facts')
+          'anchors', 'kernels', 'facts', 'start')
 
 
 def main() -> int:
@@ -546,6 +621,7 @@ def main() -> int:
         'anchors': lambda: check_anchors(args.verbose),
         'kernels': lambda: check_kernels(args.verbose),
         'facts': lambda: check_facts(args.verbose),
+        'start': lambda: check_start(args.verbose),
     }
     for name in CHECKS:
         if name in only:

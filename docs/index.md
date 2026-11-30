@@ -69,7 +69,7 @@ features:
       width: 44
       height: 44
     title: Verification you can read
-    details: Forty-two programs, also the test suite. Orders at a point, at critical points and over whole domains, invariances, golden values, Sod, Lax, 123, Shu–Osher and the blast wave, Burgers against its exact solution, spectral properties, the non-polynomial schemes in 1-D and 2-D; figures and animations on every case page.
+    details: Forty-three programs, also the test suite. Orders at a point, at critical points and over whole domains, invariances, golden values, Sod, Lax, 123, Shu–Osher and the blast wave, Burgers against its exact solution, spectral properties, the non-polynomial schemes in 1-D and 2-D; figures and animations on every case page.
     link: /verification/
     linkText: Verification
   - icon:
@@ -115,6 +115,13 @@ const authors = [
 
 <div class="seth-home">
 
+## Pick a scheme
+
+<p class="seth-lead">Every SETH kernel has the same shape: the cells around a face in, the two states at the face out.
+Pick a scheme: the stencil it reads, its name and its call follow.</p>
+
+<SethScheme />
+
 ## Quick start
 
 <p class="seth-lead">Build the library and run the verification programs, or pull SETH into your own project.</p>
@@ -123,9 +130,9 @@ const authors = [
 
 ```bash [Build and test]
 git clone https://github.com/szaghi/SETH && cd SETH
-fobis fetch                                                   # PENF, into src/third_party/
+fobis fetch                                                   # PENF, FUNDAL, SELAH
 fobis build --mode static-gnu                                 # lib/gnu/static/libseth.a
-fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the 42 test programs
+fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the 43 test programs
 ```
 
 ```ini [FoBiS dependency]
@@ -157,6 +164,41 @@ call seth_teno5(vp, vm, SETH_TENO_EPS, SETH_TENO5_CT, rp, rm)  ! TENO5
 <p class="seth-lead">The <a href="./tutorial/">tutorial</a> goes from this face to the Euler equations on a GPU;
 the <a href="./reference/">reference</a> lists every kernel, its arguments and its constants.</p>
 
+## Gallery
+
+<p class="seth-lead">What the kernels produce, every figure a SETH run: a few of them here, all of them in the
+<a href="./guide/gallery">gallery</a>, each card opening the page that explains it.</p>
+
+<div class="seth-gallery">
+
+[![Sod shock tube, 200 cells, t = 0.2](/verification/sod.png)<strong>Sod shock tube</strong><span>density, velocity and pressure against the exact solution</span>](/verification/shocks/sod)
+
+<figure class="seth-cast">
+<video class="light-only" autoplay loop muted playsinline preload="none" poster="/verification/casts/advection-light.png" aria-label="The composite profile advected over four periods"><source src="/verification/casts/advection-light.webm" type="video/webm"><source src="/verification/casts/advection-light.mp4" type="video/mp4"></video>
+<video class="dark-only" autoplay loop muted playsinline preload="none" poster="/verification/casts/advection-dark.png" aria-label="The composite profile advected over four periods"><source src="/verification/casts/advection-dark.webm" type="video/webm"><source src="/verification/casts/advection-dark.mp4" type="video/mp4"></video>
+<figcaption><a href="./verification/shocks/advection"><strong>Advection</strong><span>Gaussian, square, triangle and ellipse over four periods</span></a></figcaption>
+</figure>
+
+[![Shu–Osher, 400 cells, t = 1.8](/verification/shu-osher.png)<strong>Shu–Osher</strong><span>entropy waves behind a Mach 3 shock against a fine reference</span>](/verification/shocks/shu-osher)
+
+[![Woodward–Colella blast, 400 cells, t = 0.038](/verification/blast.png)<strong>Blast waves</strong><span>Woodward and Colella's two blast waves after their collision</span>](/verification/shocks/blast)
+
+<figure class="seth-cast">
+<video class="light-only" autoplay loop muted playsinline preload="none" poster="/verification/casts/blast-light.png" aria-label="Woodward–Colella blast waves, density"><source src="/verification/casts/blast-light.webm" type="video/webm"><source src="/verification/casts/blast-light.mp4" type="video/mp4"></video>
+<video class="dark-only" autoplay loop muted playsinline preload="none" poster="/verification/casts/blast-dark.png" aria-label="Woodward–Colella blast waves, density"><source src="/verification/casts/blast-dark.webm" type="video/webm"><source src="/verification/casts/blast-dark.mp4" type="video/mp4"></video>
+<figcaption><a href="./verification/shocks/blast"><strong>The blast in time</strong><span>density from t = 0 to 0.038, positivity limiter on</span></a></figcaption>
+</figure>
+
+[![Sod and Lax at N = 100, the density across the contact: exact, TENO5, TENO5-DR, TENO5-THINC, TENO5-RBF+DR](/verification/nonpoly-contact.png)<strong>A sharper contact</strong><span>the non-polynomial TENO on Sod's and Lax's contacts</span>](/verification/nonpolynomial/dr)
+
+[![Approximate dispersion relation](/verification/adr.png)<strong>Dispersion relation</strong><span>the modified wavenumber of every nonlinear scheme</span>](/verification/spectral/adr)
+
+[![ns per face of SETH's kernels and ADAM's, on the RTX 4070 and on one CPU core with gfortran and nvfortran](/guide/perf-kernels.png)<strong>Kernel cost</strong><span>nanoseconds per face, on the GPU and on one CPU core</span>](/guide/performance)
+
+</div>
+
+<p class="seth-lead seth-gallery-more"><a href="./guide/gallery">The whole gallery →</a></p>
+
 ## Authors
 
 </div>
@@ -176,6 +218,7 @@ the <a href="./reference/">reference</a> lists every kernel, its arguments and i
 | BSD 3-Clause | `BSD-3-Clause` | [LICENSE.bsd-3.md](https://github.com/szaghi/SETH/blob/main/LICENSE.bsd-3.md) |
 | MIT | `MIT` | [LICENSE.mit.md](https://github.com/szaghi/SETH/blob/main/LICENSE.mit.md) |
 
-<p class="seth-lead">© <a href="https://github.com/szaghi">Stefano Zaghi</a></p>
+<p class="seth-lead">The dependencies' licences and where the figures come from: <a href="./guide/license">License</a>.
+© <a href="https://github.com/szaghi">Stefano Zaghi</a></p>
 
 </div>
