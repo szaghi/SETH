@@ -46,3 +46,22 @@ Cases 65–74, the `_sym` WENO-JS kernels (issue #8; same GPU and compiler, 2026
 the cases, `mirror_case` runs each `_sym` kernel on the device on every stencil pair and on its mirror image
 (vp' = mirror(vm), vm' = mirror(vp)): 0 mismatches of the swapped states and weights ratios, bit for bit, for all ten
 (the symmetry rests on the device compiler emitting the same operations for both rows; it does).
+
+### The kernels inlined: ADAM's build (issue #8, 2.2)
+
+ADAM builds SETH's kernels with `-fast -gpu=<cc>,lto`: device link-time optimisation inlines a kernel into the loop that
+calls it. In that build ADAM's MHD rotor still lost its symmetry on an A30 with the `_sym` kernels, and did not with
+`-gpu=nofma -Mnofma`, a flag that changes ADAM's own arithmetic too. `tests-nvf-oac-lto` is that build of the suite
+(`--varset nofma` adds the two flags), and `mirror_case` runs a face and its image as two iterations of one loop with
+one call, as a client does:
+
+| GPU | FMA contraction | Mirror mismatches, ten `_sym` kernels | Device test |
+|---|---|---|---|
+| RTX 4070 (cc89, CUDA 13.3) | on | 0 of 4096 each | passes |
+| RTX 4070 | off (`nofma`) | 0 | passes |
+| A30 (cc80, CUDA 12.9, medooza) | on | 0 | passes |
+| A30 | off | 0 | passes |
+
+nvfortran 26.9, 2026-11-30. On exact mirror inputs the kernels stay symmetric under the client's flags: the A30 flip
+comes from inputs that already differ at a face and its image (the client's arithmetic before the kernel, contracted
+differently with FMA), which no change in the kernel can remove.

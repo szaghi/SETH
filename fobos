@@ -38,7 +38,7 @@ modes = static-gnu shared-gnu static-selah-gnu static-selah-nvf static-selah-nvf
         static-nvf shared-nvf
         static-intel shared-intel
         tests-gnu tests-gnu-debug tests-gnu-coverage
-        tests-nvf tests-nvf-debug tests-nvf-oac tests-nvf-omp
+        tests-nvf tests-nvf-debug tests-nvf-oac tests-nvf-oac-lto tests-nvf-omp
         tests-intel tests-intel-debug
         tests-amd tests-amd-omp
         bench-nvf-oac bench-nvf bench-gnu
@@ -59,6 +59,14 @@ $GPU_CC = cc89
 # AMD GPU architecture of the OpenMP-offload mode (tests-amd-omp, amdflang); override with --varset (e.g. --varset
 # gfx90a): gfx90a MI200, gfx942 MI300A/MI300X, gfx950 MI350 (ADAM's $GPU_ARCH and gfx* varsets)
 $GPU_ARCH = gfx942
+# FMA contraction of the NVF OpenACC modes: empty (nvfortran's default, contraction on); --varset nofma turns it off on
+# the device and on the host (-gpu=...,nofma -Mnofma), the build that told ADAM's A30 flip apart (issue #8, 2.2)
+$NVF_NOFMA =
+$MNOFMA =
+
+[varset:nofma]
+$NVF_NOFMA = ,nofma
+$MNOFMA = -Mnofma
 
 [varset:cc80]
 $GPU_CC = cc80
@@ -197,6 +205,18 @@ cflags    = -c -acc -gpu=$GPU_CC -Minfo=accel
 lflags    = -acc -gpu=$GPU_CC
 # the time integrator of the programs that use it: SELAH built for the host (their fields are host memory),
 # linked; under -acc without its device build SELAH's directives would not compile (FUNDAL's host branch)
+dependon  = fobos:static-selah-nvf
+exclude_dirs = $EXDIRS src/third_party/SELAH/ src/third_party/FUNDAL/
+
+# ADAM's FNL build of SETH's kernels: -fast with device link-time optimisation, so a kernel called in a device loop is
+# inlined there (issue #8, 2.2: ADAM's A30 flipped its sensor with the _sym kernels in this build and not without FMA;
+# seth_test_device's mirror check runs a face and its image as two iterations of one inlined call)
+[tests-nvf-oac-lto]
+help      = Tests, nvfortran, OpenACC on the GPU of compute capability $GPU_CC with -fast and device LTO (ADAM's FNL flags);
+            --varset nofma: without FMA contraction
+template  = template-tests template-nvf template-release
+cflags    = -c -acc -gpu=$GPU_CC,lto$NVF_NOFMA -fast -Minfo=accel $MNOFMA
+lflags    = -acc -gpu=$GPU_CC,lto$NVF_NOFMA -fast $MNOFMA
 dependon  = fobos:static-selah-nvf
 exclude_dirs = $EXDIRS src/third_party/SELAH/ src/third_party/FUNDAL/
 

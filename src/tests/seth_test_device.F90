@@ -1461,42 +1461,37 @@ contains
    subroutine mirror_case(kk)
    !< The `_sym` WENO-JS kernel kk (1-5: reconstructions WENO-1..9, 6-10: interpolations) on the device, on each
    !< stencil pair and on its mirror image (vp' = mirror(vm), vm' = mirror(vp)): the image's states and weights ratios
-   !< must be the face's swapped ones bit for bit (issue #8), as on the host (seth_test_mirror).
+   !< must be the face's swapped ones bit for bit (issue #8), as on the host (seth_test_mirror). The faces and their
+   !< images are different iterations of one loop with one call (2N stencils, the images after the faces), as a client
+   !< evaluates a face and its image: built with tests-nvf-oac-lto the kernel is inlined there (issue #8, 2.2).
    integer(I4P), intent(in) :: kk
-   real(R_P)                :: a(-4:5), b(-4:5), c(-4:5), d(-4:5)
-   real(R_P)                :: ip(N), im(N), iwp(N), iwm(N)
+   real(R_P)                :: x(-4:5,2*N), y(-4:5,2*N)
+   real(R_P)                :: op(2*N), om(2*N), owp(2*N), owm(2*N)
    integer(I4P)             :: m, nmis
-   !$acc parallel loop gang vector copyin(v, w) copyout(rp, rm, wrp, wrm, ip, im, iwp, iwm) private(a, b, c, d, m)
-   !$omp target teams distribute parallel do map(to:v, w) map(from:rp, rm, wrp, wrm, ip, im, iwp, iwm) private(a, b, c, d, m)
    do i=1, N
-      a = v(-4:5,i) ; b = w(-4:5,i)
+      x(:,i) = v(-4:5,i) ; y(:,i) = w(-4:5,i)
       do m=-4, 5
-         c(m) = w(1-m,i) ; d(m) = v(1-m,i)
+         x(m,N+i) = w(1-m,i) ; y(m,N+i) = v(1-m,i)
       enddo
+   enddo
+   !$acc parallel loop gang vector copyin(x, y) copyout(op, om, owp, owm)
+   !$omp target teams distribute parallel do map(to:x, y) map(from:op, om, owp, owm)
+   do i=1, 2*N
       select case(kk)
-      case(1)  ; call seth_weno1_js_wr_sym(a(0:1), b(0:1), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
-                 call seth_weno1_js_wr_sym(c(0:1), d(0:1), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
-      case(2)  ; call seth_weno3_js_wr_sym(a(-1:2), b(-1:2), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
-                 call seth_weno3_js_wr_sym(c(-1:2), d(-1:2), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
-      case(3)  ; call seth_weno5_js_wr_sym(a(-2:3), b(-2:3), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
-                 call seth_weno5_js_wr_sym(c(-2:3), d(-2:3), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
-      case(4)  ; call seth_weno7_js_wr_sym(a(-3:4), b(-3:4), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
-                 call seth_weno7_js_wr_sym(c(-3:4), d(-3:4), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
-      case(5)  ; call seth_weno9_js_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
-                 call seth_weno9_js_wr_sym(c, d, SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
-      case(6)  ; call seth_weno1_js_interp_wr_sym(a(0:1), b(0:1), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
-                 call seth_weno1_js_interp_wr_sym(c(0:1), d(0:1), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
-      case(7)  ; call seth_weno3_js_interp_wr_sym(a(-1:2), b(-1:2), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
-                 call seth_weno3_js_interp_wr_sym(c(-1:2), d(-1:2), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
-      case(8)  ; call seth_weno5_js_interp_wr_sym(a(-2:3), b(-2:3), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
-                 call seth_weno5_js_interp_wr_sym(c(-2:3), d(-2:3), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
-      case(9)  ; call seth_weno7_js_interp_wr_sym(a(-3:4), b(-3:4), SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
-                 call seth_weno7_js_interp_wr_sym(c(-3:4), d(-3:4), SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
-      case(10) ; call seth_weno9_js_interp_wr_sym(a, b, SETH_WENO_JS_EPS, 1._R_P, rp(i), rm(i), wrp(i), wrm(i))
-                 call seth_weno9_js_interp_wr_sym(c, d, SETH_WENO_JS_EPS, 1._R_P, ip(i), im(i), iwp(i), iwm(i))
+      case(1)  ; call seth_weno1_js_wr_sym(x(0:1,i), y(0:1,i), SETH_WENO_JS_EPS, 1._R_P, op(i), om(i), owp(i), owm(i))
+      case(2)  ; call seth_weno3_js_wr_sym(x(-1:2,i), y(-1:2,i), SETH_WENO_JS_EPS, 1._R_P, op(i), om(i), owp(i), owm(i))
+      case(3)  ; call seth_weno5_js_wr_sym(x(-2:3,i), y(-2:3,i), SETH_WENO_JS_EPS, 1._R_P, op(i), om(i), owp(i), owm(i))
+      case(4)  ; call seth_weno7_js_wr_sym(x(-3:4,i), y(-3:4,i), SETH_WENO_JS_EPS, 1._R_P, op(i), om(i), owp(i), owm(i))
+      case(5)  ; call seth_weno9_js_wr_sym(x(:,i), y(:,i), SETH_WENO_JS_EPS, 1._R_P, op(i), om(i), owp(i), owm(i))
+      case(6)  ; call seth_weno1_js_interp_wr_sym(x(0:1,i), y(0:1,i), SETH_WENO_JS_EPS, 1._R_P, op(i), om(i), owp(i), owm(i))
+      case(7)  ; call seth_weno3_js_interp_wr_sym(x(-1:2,i), y(-1:2,i), SETH_WENO_JS_EPS, 1._R_P, op(i), om(i), owp(i), owm(i))
+      case(8)  ; call seth_weno5_js_interp_wr_sym(x(-2:3,i), y(-2:3,i), SETH_WENO_JS_EPS, 1._R_P, op(i), om(i), owp(i), owm(i))
+      case(9)  ; call seth_weno7_js_interp_wr_sym(x(-3:4,i), y(-3:4,i), SETH_WENO_JS_EPS, 1._R_P, op(i), om(i), owp(i), owm(i))
+      case(10) ; call seth_weno9_js_interp_wr_sym(x(:,i), y(:,i), SETH_WENO_JS_EPS, 1._R_P, op(i), om(i), owp(i), owm(i))
       endselect
    enddo
-   nmis = count(rp /= im .or. rm /= ip .or. wrp /= iwm .or. wrm /= iwp)
+   nmis = count(op(1:N) /= om(N+1:2*N) .or. om(1:N) /= op(N+1:2*N) .or. owp(1:N) /= owm(N+1:2*N) .or. &
+                owm(1:N) /= owp(N+1:2*N))
    print '(A,I2,A,I5,A,I5)', 'mirror on the device, _sym kernel ', kk, ': mismatches ', nmis, ' of ', N
    if (nmis > 0) passed = .false.
    endsubroutine mirror_case

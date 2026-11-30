@@ -87,6 +87,7 @@ include directory (SELAH's kernels include `fundal.H`) and `-DFUNDAL_NO_MPI`.
 | `tests-gnu-coverage` | the test programs with coverage instrumentation (`fobis rule --ex makecoverage`) |
 | `tests-gnu-r4`, `tests-gnu-debug-r4`, `tests-nvf-r4`, `tests-intel-r4` | the 40 single-precision test programs in `exe-r4/` (ADAM's R8P code and the comparisons with it left out) |
 | `tests-nvf-oac` | the 43 test programs with OpenACC, on the GPU of compute capability `$GPU_CC` |
+| `tests-nvf-oac-lto` | the same with ADAM's device build, `-fast -gpu=$GPU_CC,lto` (kernels inlined into their callers' loops); `--varset nofma` turns off FMA contraction ([issue #8](https://github.com/szaghi/SETH/issues/8)) |
 | `tests-nvf-oac-r4` | the 40 single-precision test programs with OpenACC, in `exe-r4/` |
 | `tests-nvf-omp` | the 40 test programs with OpenMP offload (ADAM's copies left out: their declare-target tables do not compile for a device); run with `OMP_TARGET_OFFLOAD=MANDATORY` |
 | `tests-amd`, `tests-amd-omp` | the test programs with amdflang, on the host and with OpenMP offload to the AMD GPU `$GPU_ARCH`; not run yet ([#9](https://github.com/szaghi/SETH/issues/9)) |
