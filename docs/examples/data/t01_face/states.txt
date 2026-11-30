@@ -1,0 +1,4 @@
+# the exact value at the face of sin(2 pi x): 0.58779
+#   data  weno5_rp  weno5_rm linear_rp linear_rm       wrp       wrm
+  smooth   0.58778   0.58779   0.58778   0.58779   0.96703   0.96292
+    step   1.00000   1.00000   1.05000   1.18333   0.00000   0.00000

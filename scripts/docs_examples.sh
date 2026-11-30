@@ -4,8 +4,11 @@
 #   docs/examples/src/*.F90    the example programs (hand-written), with marker comments:
 #                                !run ID COMMAND        a run shown in the pages (!run -s: with its exit status)
 #                                !region NAME ... !endregion NAME   a part of the program included on its own
+#                                !data FILE             a file the program's runs write, kept for the figures
 #   docs/examples/snippets/    generated: <program>.F90 without the markers, and <program>-<region>.F90 (dedented)
 #   docs/examples/output/      generated: <ID>.txt, "$ COMMAND" then its standard output (and [exit status N] with -s)
+#   docs/examples/data/        generated: <program>/FILE, each !data FILE as a run of the program wrote it (plain text
+#                              columns for the tutorial and cookbook figures; a declared file no run wrote is an error)
 #   docs/examples/device/      captured by hand, never touched here: the outputs of the GPU chapter on a device
 #                              (its command is in the file's first line)
 #
@@ -14,9 +17,9 @@
 # library, mode static-selah-gnu: the time integrator of the examples that advance in time, SELAH issue #2) (with -fcheck=bounds:
 # an example that reads out of bounds fails the build). OpenACC and OpenMP
 # directives in an example are comments here: the programs run on the host. The examples must print only values that
-# do not depend on the machine (explicit formats, a few significant digits; no timings, no device names). Each run
-# happens in a scratch directory with a minimal environment and no standard input. The docs-examples check fails when
-# the committed snippets or outputs differ from the regenerated ones.
+# do not depend on the machine (explicit formats, a few significant digits; no timings, no device names); so must the
+# data files they write. Each run happens in an empty scratch directory with a minimal environment and no standard
+# input. The docs-examples check fails when the committed snippets, outputs or data differ from the regenerated ones.
 #
 # Usage: bash scripts/docs_examples.sh      (FC=/path/to/gfortran: another gfortran; it must be the one fobis uses)
 set -euo pipefail
@@ -35,10 +38,12 @@ fc=${FC:-gfortran}
   cat "$root/build-docs-examples.log"; echo "docs_examples: library build failed" >&2; exit 1; }
 rm -f "$root/build-docs-examples.log"
 rm -rf -- "$build"
-mkdir -p "$build/bin" "$build/mod" "$run_dir" "$ex/snippets" "$ex/output"
 rm -f -- "$ex"/snippets/*.F90 "$ex"/output/*.txt
+rm -rf -- "$ex/data"
+mkdir -p "$build/bin" "$build/mod" "$run_dir" "$ex/snippets" "$ex/output" "$ex/data"
 
-markers='^ *!(run|region|endregion) '
+markers='^ *!(run|region|endregion|data) '
+declare -A kept                 # the declared data files a run of the current program wrote
 dedent() { awk '{l[NR]=$0; if ($0 ~ /[^ ]/) {match($0, /^ */); if (m == "" || RLENGTH < m) m = RLENGTH}}
                 END {for (i = 1; i <= NR; i++) print substr(l[i], m + 1)}' "$1"; }
 for src in "$ex"/src/*.F90; do
@@ -46,7 +51,7 @@ for src in "$ex"/src/*.F90; do
   grep -Ev "$markers" "$src" > "$ex/snippets/$name.F90" || true
   for region in $(sed -n 's/^ *!region \([A-Za-z0-9_-]*\).*/\1/p' "$src"); do
     awk -v r="$region" '$1 == "!endregion" && $2 == r {on = 0}
-                        on && $0 !~ /^ *!(run|region|endregion) / {print}
+                        on && $0 !~ /^ *!(run|region|endregion|data) / {print}
                         $1 == "!region" && $2 == r {on = 1}' "$src" > "$build/region.F90"
     dedent "$build/region.F90" > "$ex/snippets/$name-$region.F90"
   done
@@ -62,6 +67,7 @@ run() { # run [-s] ID COMMAND
   if [ "$1" = -s ]; then show=1; shift; fi
   local id=$1; shift
   local cmd="$*"
+  rm -rf -- "$run_dir" && mkdir -p "$run_dir"   # every run starts empty: the data files it leaves are its own
   {
     printf '$ %s\n' "$cmd"
     (cd "$run_dir" && env -i HOME="$run_dir" PATH="$build/bin:/usr/bin:/bin" SHELL=/bin/bash LC_ALL=C \
@@ -71,10 +77,26 @@ run() { # run [-s] ID COMMAND
   } | sed -E -e "s|$run_dir|$home|g" > "$ex/output/$id.txt"
 }
 for src in "$ex"/src/*.F90; do
+  name=$(basename "$src" .F90)
+  data=$(sed -n 's/^ *!data //p' "$src")             # the files the program declares, relative to its run
+  while IFS= read -r f; do
+    [[ $f =~ ^[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)*$ && ! $f =~ (^|/)\.\.?(/|$) ]] || {
+      echo "docs_examples: $name: '!data $f': one relative path of [A-Za-z0-9_.-] names" >&2; exit 1; }
+  done < <(sed -n 's/^ *!data //p' "$src")
+  kept=()
   while IFS= read -r line; do
     line=${line#*!run }
     if [ "${line%% *}" = -s ]; then line=${line#-s }; run -s "${line%% *}" "${line#* }"
     else run "${line%% *}" "${line#* }"; fi
+    for f in $data; do                                 # keep what this run wrote; one run per file
+      [ -f "$run_dir/$f" ] || continue
+      [ -z "${kept[$f]:-}" ] || { echo "docs_examples: $name: $f written by two runs" >&2; exit 1; }
+      mkdir -p "$(dirname "$ex/data/$name/$f")" && cp -- "$run_dir/$f" "$ex/data/$name/$f" && kept[$f]=1
+    done
   done < <(grep -E '^ *!run ' "$src" || true)
+  for f in $data; do
+    [ -n "${kept[$f]:-}" ] || { echo "docs_examples: $name: !data $f: no run wrote it" >&2; exit 1; }
+  done
 done
-echo "docs_examples: $(ls "$ex"/src/*.F90 | wc -l) programs, $(ls "$ex"/output/*.txt | wc -l) runs"
+echo "docs_examples: $(ls "$ex"/src/*.F90 | wc -l) programs, $(ls "$ex"/output/*.txt | wc -l) runs," \
+     "$(find "$ex/data" -type f | wc -l) data files"

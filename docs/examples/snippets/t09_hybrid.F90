@@ -7,8 +7,8 @@ integer,   parameter :: N = 200, NG = 3
 real(R_P), parameter :: A = 1._R_P, CFL = 0.4_R_P
 integer,   parameter :: TENO5 = 1, LINEAR5 = 2, HYBRID = 3
 character(8)         :: label(3) = [character(8) :: 'TENO5', 'linear5', 'hybrid']
-real(R_P)            :: u0(N), u(N), h, x
-integer              :: s, i
+real(R_P)            :: u0(N), u(N), h, x, uend(N,3), sens0(3,0:N), sens1(3,0:N)
+integer              :: s, i, fu
 integer(I8P)         :: nfaces, nnonlinear
 
 h = 1._R_P/N
@@ -23,7 +23,21 @@ do s=1, 3
    call advect(s, u)
    print '(A8,3ES11.2,F14.1,A)', label(s), sum(abs(u - u0))*h, max(-minval(u), 0._R_P), max(maxval(u) - 1, 0._R_P), &
                                  100*real(nnonlinear, R_P)/max(nfaces, 1_I8P), ' %'
+   uend(:,s) = u
 enddo
+
+! the data of the chapter's figure: the solutions after one period, and the sensor at every face on the initial
+! profile and on the hybrid's solution after one period
+open(newunit=fu, file='solution.txt', action='write', status='replace')
+write(fu, '(A)') '#        x     exact     teno5   linear5    hybrid'
+write(fu, '(5F10.5)') ((i - 0.5_R_P)*h, rounded([u0(i), uend(i,:)]), i=1, N)
+close(fu)
+call sensor_faces(u0, sens0) ; call sensor_faces(uend(:,3), sens1)
+open(newunit=fu, file='sensor.txt', action='write', status='replace')
+write(fu, '(A)') '# the sensor of the left and of the right bias (1 smooth), and 1 where the hybrid takes linear5'
+write(fu, '(A)') '#   x_face  s_left_0 s_right_0 central_0  s_left_1 s_right_1 central_1'
+write(fu, '(7F10.5)') (i*h, rounded([sens0(:,i), sens1(:,i)]), i=0, N)
+close(fu)
 
 contains
    subroutine residual(s, u, res)
@@ -85,4 +99,26 @@ contains
    enddo
    call st%destroy
    endsubroutine advect
+
+   subroutine sensor_faces(v, sens)
+   !< At every face of the periodic field v: the sensor of each bias and 1 where the hybrid takes the linear scheme, as
+   !< in residual.
+   real(R_P), intent(in)  :: v(N)
+   real(R_P), intent(out) :: sens(3,0:N)
+   real(R_P)              :: vg(1-NG:N+NG), rmu
+   integer                :: i
+   vg(1:N) = v ; vg(1-NG:0) = v(N+1-NG:N) ; vg(N+1:N+NG) = v(1:NG)
+   rmu = 1/max(maxval(v) - minval(v), tiny(1._R_P))
+   do i=0, N
+      call seth_sensor_lcr(vg(i-2:i+3), rmu, SETH_SENSOR_LCR_PSIC, sens(1,i))
+      call seth_sensor_lcr(vg(i+3:i-2:-1), rmu, SETH_SENSOR_LCR_PSIC, sens(2,i))
+      sens(3,i) = merge(1._R_P, 0._R_P, sens(1,i) == 1 .and. sens(2,i) == 1)
+   enddo
+   endsubroutine sensor_faces
+
+   elemental real(R_P) function rounded(v)
+   !< v to 5 decimals for the data files, a negative zero written as 0 (the digits must not depend on the machine).
+   real(R_P), intent(in) :: v
+   rounded = anint(v*1e5_R_P)/1e5_R_P + 0._R_P
+   endfunction rounded
 endprogram t09_hybrid

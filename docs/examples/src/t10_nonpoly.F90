@@ -1,6 +1,7 @@
 !< Tutorial 10: non-polynomial TENO. The DR and THINC overrides keep an advected jump sharp.
 program t10_nonpoly
 !run t10_nonpoly t10_nonpoly
+!data solution.txt
 use seth
 use selah, only : stepper, box, box_interior, SCHEME_SSP_33, FORM_SHU_OSHER_2R   ! the time integrator: SELAH's
 implicit none
@@ -8,8 +9,8 @@ integer,   parameter :: N = 200, NG = 6         ! the composite kernels read cel
 real(R_P), parameter :: A = 1._R_P, CFL = 0.4_R_P
 integer,   parameter :: NS = 4
 character(12)        :: label(NS) = [character(12) :: 'TENO5', 'TENO5-DR', 'TENO5-THINC', 'TENO5-RBF+DR']
-real(R_P)            :: u0(N), u(N), h, x
-integer              :: s, i
+real(R_P)            :: u0(N), u(N), h, x, uend(N,NS)
+integer              :: s, i, fu
 
 h = 1._R_P/N
 do i=1, N                                       ! a square wave on [0.25, 0.75]
@@ -23,7 +24,14 @@ do s=1, NS
    call advect(s, u)
    print '(A12,ES11.2,L10,I14)', label(s), sum(abs(u - u0))*h, &
                                  minval(u) > -1.e-14_R_P .and. maxval(u) < 1 + 1.e-14_R_P, width(u)
+   uend(:,s) = u
 enddo
+
+! the data of the chapter's figure: the square wave after one period, for each scheme
+open(newunit=fu, file='solution.txt', action='write', status='replace')
+write(fu, '(A)') '#        x     exact     teno5  teno5_dr teno5_thinc teno5_rbf_dr'
+write(fu, '(4F10.5,F12.5,F13.5)') ((i - 0.5_R_P)*h, rounded([u0(i), uend(i,:)]), i=1, N)
+close(fu)
 
 contains
    pure integer function width(u)
@@ -87,4 +95,10 @@ contains
    enddo
    call st%destroy
    endsubroutine advect
+
+   elemental real(R_P) function rounded(v)
+   !< v to 5 decimals for the data files, a negative zero written as 0 (the digits must not depend on the machine).
+   real(R_P), intent(in) :: v
+   rounded = anint(v*1e5_R_P)/1e5_R_P + 0._R_P
+   endfunction rounded
 endprogram t10_nonpoly

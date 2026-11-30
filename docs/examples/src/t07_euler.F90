@@ -1,13 +1,14 @@
 !< Tutorial 7: a system. The Euler equations on Sod's shock tube, by characteristic and by component-wise splitting.
 program t07_euler
 !run t07_euler t07_euler
+!data sod.txt
 use seth
 use selah, only : stepper, box, box_interior, SCHEME_SSP_33, FORM_SHU_OSHER_2R   ! the time integrator: SELAH's
 implicit none
 real(R_P), parameter :: GAMMA = 1.4_R_P
 integer,   parameter :: N = 200, NG = 3
-real(R_P)            :: q(3,N), h, x, w(3), err, umax, pstar, ustar, tv, u_old
-integer              :: i, k
+real(R_P)            :: q(3,N), h, x, w(3), err, umax, pstar, ustar, tv, u_old, wend(3,N,2)
+integer              :: i, k, fu
 logical              :: characteristic
 
 h = 1._R_P/N
@@ -24,7 +25,7 @@ do k=1, 2
    call evolve(q, 0.2_R_P, characteristic)
    err = 0 ; umax = 0 ; tv = 0
    do i=1, N
-      w = cons2prim(q(:,i))
+      w = cons2prim(q(:,i)) ; wend(:,i,k) = w
       err = err + abs(w(1) - exact_rho((i - 0.5_R_P)*h, 0.2_R_P, pstar, ustar))*h
       umax = max(umax, w(2))
       if (i > 1) tv = tv + abs(w(2) - u_old)
@@ -33,6 +34,14 @@ do k=1, 2
    print '(2X,A16,ES10.3,F13.5,F15.5)', merge('characteristic', 'component-wise', characteristic), err, &
                                         max(umax - ustar, 0._R_P), tv - 2*ustar
 enddo
+
+! the data of the chapter's figure: the exact density and rho, u, p of both splittings at t = 0.2
+open(newunit=fu, file='sod.txt', action='write', status='replace')
+write(fu, '(A)') '#        x rho_exact  rho_char    u_char    p_char  rho_comp    u_comp    p_comp'
+do i=1, N
+   write(fu, '(8F10.5)') (i - 0.5_R_P)*h, rounded([exact_rho((i - 0.5_R_P)*h, 0.2_R_P, pstar, ustar), wend(:,i,:)])
+enddo
+close(fu)
 
 contains
    pure function prim2cons(w) result(q)
@@ -206,4 +215,10 @@ contains
       rho = rhor
    endif
    endfunction exact_rho
+
+   elemental real(R_P) function rounded(v)
+   !< v to 5 decimals for the data files, a negative zero written as 0 (the digits must not depend on the machine).
+   real(R_P), intent(in) :: v
+   rounded = anint(v*1e5_R_P)/1e5_R_P + 0._R_P
+   endfunction rounded
 endprogram t07_euler

@@ -3,6 +3,10 @@ program cookbook_schemes
 !run cookbook-interp cookbook_schemes interp
 !run cookbook-flags cookbook_schemes flags
 !run cookbook-mp cookbook_schemes mp
+!data interp.txt
+!data flags-cells.txt
+!data flags-faces.txt
+!data mp.txt
 use seth
 implicit none
 real(R_P), parameter :: PI = acos(-1._R_P)
@@ -19,8 +23,8 @@ endselect
 contains
    subroutine point_values
    !< The face value of sin(2 pi x) from point values at the cell centres: interpolation, not reconstruction.
-   real(R_P) :: v(-2:3), h, xf, rp, rm, e_rec(5), e_int(5)
-   integer   :: k, m
+   real(R_P) :: v(-2:3), h, xf, rp, rm, e_rec(5), e_int(5), rec
+   integer   :: k, m, fu
    print '(A)', 'the face value of sin(2 pi x) from its point values at the cell centres'
    print '(A)', '        h  reconstruction  order  interpolation  order'
    h = 0.05_R_P ; xf = 0.1_R_P
@@ -42,6 +46,20 @@ contains
       endif
       h = h/2
    enddo
+   ! the data of the recipe's figure: the face values along the 20 cells of the first row, from the same point values
+   open(newunit=fu, file='interp.txt', action='write', status='replace')
+   write(fu, '(A)') '#  x_face     exact  reconstruction  interpolation'
+   h = 0.05_R_P
+   do k=0, 20
+      xf = k*h
+      do m=-2, 3
+         v(m) = sin(2*PI*(xf + (m - 0.5_R_P)*h))
+      enddo
+      call seth_weno5_js(v, v, SETH_WENO_JS_EPS, 1._R_P, rec, rm)
+      call seth_weno5_js_interp(v, v, SETH_WENO_JS_EPS, 1._R_P, rp, rm)
+      write(fu, '(F9.5,F10.5,F16.5,F15.5)') xf, shown(sin(2*PI*xf)), shown(rec), shown(rp)
+   enddo
+   close(fu)
    endsubroutine point_values
 
    subroutine shock_flags
@@ -49,7 +67,7 @@ contains
    integer, parameter :: N = 40
    real(R_P)          :: u(-2:N+3), h, rp, rm, wrp, wrm
    character(N+1)     :: line
-   integer            :: i
+   integer            :: i, fu
    h = 1._R_P/N
    do i=1, N
       u(i) = (cos(2*PI*(i - 1)*h) - cos(2*PI*i*h))/(2*PI*h) + merge(2._R_P, 0._R_P, i > N/2)
@@ -63,15 +81,29 @@ contains
    !endregion flags
    print '(A)', 'faces 0..40 of a sine plus a step at x = 0.5 (and its periodic image at x = 0): | flagged'
    print '(2X,A)', line
+   ! the data of the recipe's figure: the field, and at every face both weights ratios and the flag
+   open(newunit=fu, file='flags-cells.txt', action='write', status='replace')
+   write(fu, '(A)') '# x_centre   average'
+   write(fu, '(F10.5,F10.5)') ((i - 0.5_R_P)*h, shown(u(i)), i=1, N)
+   close(fu)
+   open(newunit=fu, file='flags-faces.txt', action='write', status='replace')
+   write(fu, '(A)') '#  x_face       wrp       wrm  flagged'
+   do i=0, N
+      call seth_weno5_js_wr(u(i-2:i+3), u(i-2:i+3), SETH_WENO_JS_EPS, 1._R_P, rp, rm, wrp, wrm)
+      write(fu, '(F9.5,2F10.5,I9)') i*h, shown(wrp), shown(wrm), merge(1, 0, line(i+1:i+1) == '|')
+   enddo
+   close(fu)
    endsubroutine shock_flags
 
    subroutine mp_bound
    !< The ninth-order linear scheme across a step, then the monotonicity-preserving bound on its states; and the bound
    !< on smooth data, where it must not act.
    real(R_P) :: u(-4:5), rp, rm, bp, bm, h
-   integer   :: j, m
+   integer   :: j, m, fu
    print '(A)', 'linear9 on a step, the step moved across the stencil'
    print '(A)', '  step after cell    linear9: rp       rm    bounded: rp       rm'
+   open(newunit=fu, file='mp.txt', action='write', status='replace')   ! the data of the recipe's figure: the table
+   write(fu, '(A)') '# step_after_cell  linear9_rp  linear9_rm  bounded_rp  bounded_rm'
    do j=-3, 4
       u = merge(1._R_P, 0._R_P, [(m, m=-4, 5)] <= j)
       !region mp
@@ -80,7 +112,9 @@ contains
       call seth_mp_bound(u(-2:3), u(-2:3), SETH_MP_ALPHA, bp, bm)       ! the five cells around each upwind cell
       !endregion mp
       print '(I17,2F11.5,4X,2F11.5)', j, shown(rp), shown(rm), shown(bp), shown(bm)
+      write(fu, '(I17,4F12.5)') j, shown(rp), shown(rm), shown(bp), shown(bm)
    enddo
+   close(fu)
    h = 0.02_R_P                                 ! the cell averages of sin(2 pi x) around its maximum at x = 0.25
    do m=-4, 5
       u(m) = (cos(2*PI*(0.25_R_P + (m - 1)*h)) - cos(2*PI*(0.25_R_P + m*h)))/(2*PI*h)

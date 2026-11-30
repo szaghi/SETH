@@ -36,7 +36,7 @@ The build modes of `fobos` and the scripts of the repository, each with what it 
 |---|---|
 | `scripts/run_tests.sh` | runs the test programs of `exe/` (`--exe-dir exe-r4`: the single-precision build) |
 | `scripts/run_vv.sh` | runs the verification cases in report mode and regenerates the documentation's data, tables, figures and animations |
-| `scripts/docs_examples.sh` | builds and runs the documentation's example programs, regenerating the code and output the pages include |
+| `scripts/docs_examples.sh` | builds and runs the documentation's example programs, regenerating the code and output the pages include, and the data the tutorial and cookbook figures are drawn from: a program declares each file it writes with a `!data FILE` line, kept as `docs/examples/data/<program>/FILE` (plain text columns, a few significant digits; a declared file no run wrote fails the script) |
 | `scripts/check_docs.py` | checks that the documentation covers the code and names nothing the code does not have |
 | `scripts/check_papers.py` | checks SETH's tables and constants against the papers they come from, in exact arithmetic |
 | `scripts/check_literals.py` | finds the kind-sensitive real literals outside `seth_kind_parameters` |

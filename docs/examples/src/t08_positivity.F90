@@ -1,13 +1,14 @@
 !< Tutorial 8: positivity. A double rarefaction that opens a vacuum, with and without the positivity limiter.
 program t08_positivity
 !run t08_positivity t08_positivity
+!data blast.txt
 use seth
 use selah, only : stepper, box, box_interior, SCHEME_SSP_33, FORM_SHU_OSHER_2R   ! the time integrator: SELAH's
 implicit none
 real(R_P), parameter :: GAMMA = 1.4_R_P
 integer,   parameter :: N = 400, NG = 3
-real(R_P)            :: q(3,N), h, x, t, rmin, pmin, wp(3)
-integer              :: i, k, nlim
+real(R_P)            :: q(3,N), h, x, t, rmin, pmin, wp(3), qfail(3,N), tfail, qend(3,N), wd(3,3)
+integer              :: i, k, nlim, fu
 logical              :: limit, ok
 
 h = 1._R_P/N
@@ -20,6 +21,7 @@ do k=1, 2
       q(:,i) = prim2cons([1._R_P, 0._R_P, merge(1000._R_P, merge(0.01_R_P, 100._R_P, x < 0.9_R_P), x < 0.1_R_P)])
    enddo
    call evolve(q, 0.038_R_P, limit, t, ok, nlim)
+   if (limit) then ; qend = q ; elseif (.not.ok) then ; qfail = q ; tfail = t ; endif   ! kept for the data, below
    if (.not.ok) then
       print '(A,F8.5)', '  without the limiter: a negative density or pressure at t = ', t
    else
@@ -32,6 +34,22 @@ do k=1, 2
       print '(A,I0)', '  face fluxes limited (theta < 1), over all stages: ', nlim
    endif
 enddo
+
+! the data of the chapter's figure: rho and p without the limiter at its last admissible time, with the limiter at
+! that time (one more run) and at t = 0.038
+do i=1, N
+   x = (i - 0.5_R_P)*h
+   q(:,i) = prim2cons([1._R_P, 0._R_P, merge(1000._R_P, merge(0.01_R_P, 100._R_P, x < 0.9_R_P), x < 0.1_R_P)])
+enddo
+call evolve(q, tfail, .true., t, ok, nlim)
+open(newunit=fu, file='blast.txt', action='write', status='replace')
+write(fu, '(A,F8.5,A)') '# without the limiter at t =', tfail, ' (the last admissible state), with it at that t and at 0.038'
+write(fu, '(A)') '#       x   rho_nolim     p_nolim     rho_lim       p_lim rho_lim_end   p_lim_end'
+do i=1, N
+   wd(:,1) = cons2prim(qfail(:,i)) ; wd(:,2) = cons2prim(q(:,i)) ; wd(:,3) = cons2prim(qend(:,i))
+   write(fu, '(F9.5,6ES12.4)') (i - 0.5_R_P)*h, wd([1, 3],:)               ! rho and p, all positive
+enddo
+close(fu)
 
 contains
    pure function prim2cons(w) result(q)

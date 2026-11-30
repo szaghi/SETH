@@ -18,7 +18,7 @@ contains
    !< A density wave in uniform velocity and pressure, advected one period by the sixth-order KEEP-PE flux.
    integer, parameter :: N = 64, NG = 3
    real(R_P)          :: q(5,N), h, t, dt, w(5), du, dp
-   integer            :: i, k
+   integer            :: i, k, fu
    type(stepper)      :: st
    type(box)          :: bx
    real(R_P), pointer :: r(:,:)
@@ -48,6 +48,14 @@ contains
    enddo
    print '(A)', 'a density wave in uniform u = 1, p = 1, one period with seth_keep_pe6, 64 cells'
    print '(A,L2)', '  velocity and pressure still uniform to 1e-12:', du < 1.e-12_R_P .and. dp < 1.e-12_R_P
+   ! the data of the recipe's figure: the initial density, and rho, u, p after one period
+   open(newunit=fu, file='keep.txt', action='write', status='replace')
+   write(fu, '(A)') '#         x      rho0       rho         u         p'
+   do i=1, N
+      w = prim(q(:,i))
+      write(fu, '(F11.7,4F10.5)') (i - 0.5_R_P)*h, shown([1 + 0.5_R_P*sin(2*PI*(i - 0.5_R_P)*h), w(1), w(2), w(5)])
+   enddo
+   close(fu)
    endsubroutine pressure_equilibrium
 
    subroutine residual(q, res)
@@ -97,4 +105,10 @@ contains
    real(R_P)             :: w(5)
    w(1) = q(1) ; w(2:4) = q(2:4)/q(1) ; w(5) = (GAMMA - 1)*(q(5) - 0.5_R_P*sum(q(2:4)**2)/q(1))
    endfunction prim
+
+   elemental real(R_P) function shown(v)
+   !< v to 5 decimals for the data file, a negative zero written as 0 (the digits must not depend on the machine).
+   real(R_P), intent(in) :: v
+   shown = anint(v*1e5_R_P)/1e5_R_P + 0._R_P
+   endfunction shown
 endprogram cookbook_euler

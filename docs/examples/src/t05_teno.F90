@@ -1,6 +1,8 @@
 !< Tutorial 5: TENO and its cutoff. Exactly linear where smooth, and what a critical point does to the cutoff.
 program t05_teno
 !run t05_teno t05_teno
+!data fields.txt
+!data faces.txt
 use seth
 implicit none
 real(R_P), parameter :: PI = acos(-1._R_P)
@@ -73,8 +75,46 @@ do k=1, 6
    endif
    hk = hk/2
 enddo
+call write_fields                               ! the data of the chapter's figure
 
 contains
+   subroutine write_fields
+   !< The four fields of the first table: fields.txt, the cell values; faces.txt, at every face of each field the flag
+   !< (1 where TENO5 with C_T = SETH_TENO5_CT is not its linear scheme) and the left states of TENO5 and linear5.
+   real(R_P) :: v(-2:67,4), h, rp, rm, lp, lm, st(2,4)
+   integer   :: i, j, fl(4), fu
+   h = 1._R_P/64
+   do i=1, 64                                   ! the fields of the first table
+      v(i,1) = (cos(2*PI*4*(i - 1)*h) - cos(2*PI*4*i*h))/(2*PI*4*h)
+      v(i,2) = (cos(2*PI*16*(i - 1)*h) - cos(2*PI*16*i*h))/(2*PI*16*h)
+      v(i,3) = exp(-300*((i - 0.5_R_P)*h - 0.5_R_P)**2)
+      v(i,4) = merge(1._R_P, 0._R_P, i > 32)
+   enddo
+   v(-2:0,:) = v(62:64,:) ; v(65:67,:) = v(1:3,:)
+   open(newunit=fu, file='fields.txt', action='write', status='replace')
+   write(fu, '(A)') '#   x_centre    sine16     sine4  gaussian     steps'
+   write(fu, '(F11.7,4F10.5)') ((i - 0.5_R_P)*h, rounded(v(i,:)), i=1, 64)      ! x exactly: a multiple of 1/128
+   close(fu)
+   open(newunit=fu, file='faces.txt', action='write', status='replace')
+   write(fu, '(A)') '# x_face, then for sine16, sine4, gaussian and steps: the flag, the TENO5 and the linear5 left states'
+   do i=0, 63
+      do j=1, 4
+         call seth_teno5(v(i-2:i+3,j), v(i-2:i+3,j), SETH_TENO_EPS, SETH_TENO5_CT, rp, rm)
+         call seth_linear5(v(i-2:i+3,j), v(i-2:i+3,j), lp, lm)
+         fl(j) = merge(1, 0, abs(rp - lp) > 4*epsilon(1._R_P) .or. abs(rm - lm) > 4*epsilon(1._R_P))
+         st(:,j) = [rp, lp]
+      enddo
+      write(fu, '(F9.6,4(I3,2F10.5))') i*h, (fl(j), rounded(st(:,j)), j=1, 4)    ! x exactly: a multiple of 1/64
+   enddo
+   close(fu)
+   endsubroutine write_fields
+
+   elemental real(R_P) function rounded(v)
+   !< v to 5 decimals for the data files, a negative zero written as 0 (the digits must not depend on the machine).
+   real(R_P), intent(in) :: v
+   rounded = anint(v*1e5_R_P)/1e5_R_P + 0._R_P
+   endfunction rounded
+
    pure function f(x) result(v)
    real(R_P), intent(in) :: x
    real(R_P)             :: v
