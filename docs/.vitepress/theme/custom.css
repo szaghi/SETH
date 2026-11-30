@@ -43,6 +43,33 @@
   --seth-focus: #1d1b18;
   --vp-home-hero-name-color: #1d1b18;
   --vp-code-block-bg: #ebe3d3;
+  /* the figures' grounds, the same in both themes: washi (the light figures) and silver ink (their -dark twins) */
+  --seth-washi: #f3ede1;
+  --seth-night: #0e1116;
+  /* the infographics (docs/.vitepress/theme/infographics, issue #10 0.2): secondary inks, the code card, the time
+     integrator (SELAH, not SETH), what is pending, the ink on a moegi fill, a stronger moegi wash, the mid moegi */
+  --seth-muted: #8a8478;
+  --seth-faint: #b6ae9f;
+  --seth-code-bg: #1d1b18;
+  --seth-code-fg: #f3ede1;
+  --seth-time: #3b4f7a;
+  --seth-pending: #b4561f;
+  --seth-on-brand: #ffffff;
+  --seth-brand-wash: rgba(74, 122, 6, 0.18);
+  --seth-brand-mid: #4a7a06;
+  /* the verification ladder (I4), from its foot (coefficients) up: fills and the ink on each */
+  --seth-rung-1: #2f5004;
+  --seth-rung-2: #3d6505;
+  --seth-rung-3: #4a7a06;
+  --seth-rung-4: #578026;   /* the mockup's #5f8a2a, deepened to 4.6:1 under white */
+  --seth-rung-5: #7d9a55;
+  --seth-rung-6: #9aab80;
+  --seth-rung-ink-1: #ffffff;
+  --seth-rung-ink-2: #ffffff;
+  --seth-rung-ink-3: #ffffff;
+  --seth-rung-ink-4: #ffffff;
+  --seth-rung-ink-5: #1d1b18;
+  --seth-rung-ink-6: #1d1b18;
   /* no glow behind the mark: the ink carries it */
   --vp-home-hero-image-background-image: none;
   --vp-home-hero-image-filter: none;
@@ -82,6 +109,32 @@
   --seth-focus: #a6ff2e;
   --vp-home-hero-name-color: #e8ecf0;
   --vp-code-block-bg: #0a0d11;
+  /* the figures' grounds, the same in both themes */
+  --seth-washi: #f3ede1;
+  --seth-night: #0e1116;
+  /* the infographics */
+  --seth-muted: #6b7480;
+  --seth-faint: #4a525c;
+  --seth-code-bg: #0a0d11;
+  --seth-code-fg: #e8ecf0;
+  --seth-time: #8fb3ff;
+  --seth-pending: #ff9a5c;
+  --seth-on-brand: #0e1116;
+  --seth-brand-wash: rgba(166, 255, 46, 0.18);
+  --seth-brand-mid: #8fe01a;
+  /* the verification ladder (I4) */
+  --seth-rung-1: #a6ff2e;
+  --seth-rung-2: #8fe01a;
+  --seth-rung-3: #78c014;
+  --seth-rung-4: #47730f;   /* the mockup's #4f7f12, deepened to 4.7:1 under silver */
+  --seth-rung-5: #3a5e0e;
+  --seth-rung-6: #2a440b;
+  --seth-rung-ink-1: #0e1116;
+  --seth-rung-ink-2: #0e1116;
+  --seth-rung-ink-3: #0e1116;
+  --seth-rung-ink-4: #e8ecf0;
+  --seth-rung-ink-5: #e8ecf0;
+  --seth-rung-ink-6: #e8ecf0;
 }
 
 /* names in the display face, tracked wide */
@@ -136,7 +189,7 @@
    silver-ink twin (<name>-dark.png, docs/scripts/figure_theme.py) shows the twin instead, swapped in by index.ts
    (class seth-dark-twin): drawn on the page ground, it needs no card. */
 .dark .vp-doc img[src$=".png"] {
-  background: #f3ede1;
+  background: var(--seth-washi);
   border-radius: 6px;
   padding: 6px;
 }
@@ -202,12 +255,12 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: contain;
-  background: #f3ede1;   /* the figures' washi ground, in both themes */
+  background: var(--seth-washi);   /* the figures' washi ground, in both themes */
   border-radius: 0;
   padding: 6px;
 }
 .dark .vp-doc .seth-gallery img.seth-dark-twin {
-  background: #0e1116;   /* the silver-ink twin's ground (figure_theme.py) */
+  background: var(--seth-night);   /* the silver-ink twin's ground (figure_theme.py) */
   padding: 6px;
 }
 .vp-doc .seth-gallery strong { padding: 8px 12px 0; font-size: 14px; }
@@ -274,4 +327,218 @@
   background: none;
   border-radius: 50%;
   padding: 0;
+}
+
+/* ---------- Layout (not identity): foresight's page blocks in SETH's tokens (issue #10, 0.1) ----------
+   The About hero (name in the display face, tagline), the use cards (icon, title, text, link), a lead paragraph
+   outside the landing page, the frame of an inline infographic and the landing page's mixed gallery. Every colour
+   is a token of the two blocks above. */
+
+/* the About page's hero: the name as the landing page's, the tagline under it */
+.seth-about-hero {
+  text-align: center;
+  margin: 1rem 0 2rem;
+}
+.seth-about-hero .seth-about-name {
+  font-family: var(--seth-font-display);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-size: 2.6rem;
+  line-height: 1.15;
+  color: var(--vp-home-hero-name-color);
+}
+/* the seal under the name: a short moegi stroke */
+.seth-about-hero .seth-about-name::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin: 0.7rem auto 0;
+  border-radius: 2px;
+  background: var(--seth-seal);
+}
+.seth-about-hero .seth-about-tagline {
+  font-size: 1.15rem;
+  line-height: 1.6;
+  color: var(--vp-c-text-2);
+  margin: 0.8rem auto 0;
+  max-width: 640px;
+}
+
+/* a lead paragraph on any page (the landing page's is centred, above) */
+.vp-doc .seth-lead {
+  font-size: 1.05rem;
+  color: var(--vp-c-text-2);
+}
+
+/* the use cards: three a row, one on phones; the icons are light/dark pairs (.light-only / .dark-only, config.mts) */
+.seth-uses {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin: 1.5rem 0 2rem;
+}
+@media (min-width: 640px) {
+  .seth-uses { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.seth-use {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  padding: 1.1rem 1.2rem;
+  background: var(--vp-c-bg-soft);
+}
+.seth-use img {
+  width: 44px;
+  height: 44px;
+  margin: 0 0 0.5rem;
+}
+.dark .vp-doc .seth-use img[src$=".png"] { background: none; padding: 0; }
+.vp-doc .seth-use h3 {
+  margin: 0 0 0.4rem;
+  padding: 0;
+  border: 0;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+.vp-doc .seth-use p {
+  flex: 1;
+  margin: 0 0 0.6rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--vp-c-text-2);
+}
+.vp-doc .seth-use a {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* the frame of an infographic (the components of theme/infographics, or an inline <svg>): a figure as wide as the
+   column, never wider. The drawing reflows (container queries on the frame) or scales (an svg's viewBox): no
+   horizontal scroll at phone width. */
+.seth-infographic {
+  container-type: inline-size;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  margin: 1.5rem 0 2rem;
+  padding: clamp(14px, 2.4vw, 28px);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font-family: var(--vp-font-family-base);
+  overflow-wrap: anywhere;
+}
+.seth-infographic > svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+/* its heading: an optional tag, the title in the display face, a subtitle */
+.seth-infographic .seth-ig-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 14px;
+  row-gap: 2px;
+  margin: 0 0 clamp(14px, 3cqi, 26px);
+  padding: 0;
+}
+.seth-infographic .seth-ig-tag {
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vp-c-brand-1);
+}
+.seth-infographic .seth-ig-title {
+  font-family: var(--seth-font-display);
+  font-weight: 800;
+  font-size: clamp(22px, 3.6cqi, 40px);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  color: var(--vp-c-text-1);
+}
+.seth-infographic .seth-ig-sub {
+  font-size: clamp(14px, 1.6cqi, 16px);
+  color: var(--vp-c-text-2);
+}
+/* small caps labels, the mono face, the arrows (decorative, aria-hidden), text for screen readers only */
+.seth-infographic .seth-ig-label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vp-c-text-2);
+}
+.seth-infographic .seth-ig-mono { font-family: var(--vp-font-family-mono); }
+.seth-infographic .seth-ig-arrow { flex: none; color: var(--vp-c-text-2); }
+.seth-infographic .seth-ig-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+/* an inline svg's classes (foresight's fs-infographic, in SETH's tokens) */
+.seth-infographic .card { fill: var(--vp-c-bg-elv); stroke: var(--vp-c-divider); }
+.seth-infographic .soft { fill: var(--vp-c-bg-soft); }
+.seth-infographic .brand { fill: var(--vp-c-brand-1); }
+.seth-infographic .brand-s { fill: none; stroke: var(--vp-c-brand-1); }
+.seth-infographic .axis { fill: none; stroke: var(--vp-c-text-2); }
+.seth-infographic .t-display { font-family: var(--seth-font-display); font-weight: 800; fill: var(--vp-c-text-1); }
+.seth-infographic .t-head { font-family: var(--vp-font-family-base); font-weight: 600; fill: var(--vp-c-text-1); }
+.seth-infographic .t-body { font-family: var(--vp-font-family-base); fill: var(--vp-c-text-2); }
+.seth-infographic .t-mono { font-family: var(--vp-font-family-mono); fill: var(--vp-c-text-2); }
+
+/* the landing page's gallery: figures (markdown links: image, <strong>, <span>) and casts (.seth-cast: video,
+   <figcaption> with <strong> and <span>) mixed in one grid, one column on phones, two from 640 px, three from 960 px.
+   Every card shows its picture in a 16:9 box, so a row of figures and casts lines up. */
+.seth-home .seth-gallery {
+  max-width: 1104px;
+  margin-left: auto;
+  margin-right: auto;
+}
+@media (min-width: 960px) {
+  .vp-doc .seth-home .seth-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.vp-doc .seth-gallery > .seth-cast {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.vp-doc .seth-gallery > .seth-cast:hover { border-color: var(--vp-c-brand-1); }
+.vp-doc .seth-gallery > .seth-cast video {
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: var(--vp-c-bg-alt);
+}
+.vp-doc .seth-gallery > .seth-cast figcaption {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 0;
+}
+.vp-doc .seth-gallery > .seth-cast figcaption a {
+  display: block;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
+.vp-doc .seth-gallery > .seth-cast strong {
+  display: block;
+  color: var(--vp-c-text-1);
+}
+.vp-doc .seth-gallery > .seth-cast span { display: block; }
+.seth-home .seth-gallery-more {
+  text-align: center;
+  margin-top: 0.5rem;
 }
