@@ -88,6 +88,24 @@ Averaged over the 60 frames, the fraction of faces flagged on Shu–Osher is 4.1
 
 <!--@include: ../_tables/sensor-fields.md-->
 
+### On three-dimensional turbulence (ADAM)
+
+The second half of step 5.2 of [issue #4](https://github.com/szaghi/SETH/issues/4) ran in ADAM
+([szaghi/adam#165](https://github.com/szaghi/adam/issues/165)): the four sensors here and FLUME's Ducros sensor written as
+fields of every output of three flows, the Taylor–Green vortex (M 0.1, Re 1600, $64^3$ and $128^3$), the M 1.5 channel and
+the M 2.28 shock/boundary-layer interaction. The sensors read the density and the pressure, each normalised by its range
+over the domain, at the published thresholds.
+
+| Flow | Li, Chen & Ren | Wan & Xia | TENO-based | Ren | Ducros (0.2) |
+|---|---|---|---|---|---|
+| Taylor–Green, $t = 0$, $64^3$ / $128^3$ | 0 / 0 % | 0 / 0 % | 0 / 0 % | 71.5 / 31.9 % | 0 / 0 % |
+| Taylor–Green, $t = 9.4$ | 83.4 / 80.2 % | 100 % | 100 % | 97.9 / 97.3 % | 2.1 / 1.05 % |
+| channel core | 4.1 % | 97.5 % | 26.8 % | 66.1 % | 0.13 % |
+| interaction, shock cells | 55.6 % | 100 % | 100 % | 57 % | 99.2 % |
+
+The full table, a figure and the calibration of the hybrid's threshold are on ADAM's
+[hybrid-scheme page](https://szaghi.github.io/adam/applications/flume/verification/turbulence/hybrid-scheme#the-sensors-on-adam-s-flows).
+
 ## Findings
 
 - **The paper's numbers are reproduced**: Fu's detector judges a sine smooth up to $k = 0.64$, Li, Chen & Ren's up
@@ -127,6 +145,10 @@ Averaged over the 60 frames, the fraction of faces flagged on Shu–Osher is 4.1
   $\omega < 2\lvert\theta\rvert$), and a contact at uniform velocity is invisible to it, the case ADAM's
   density-jump override exists for; the stencil sensors on the density catch both. The classic $\phi$ flags a steep
   expansion, the compression form $\psi$ does not.
-- What this case does not show: how the sensors behave in turbulence, where the vorticity is everywhere and the
-  smooth scales are under-resolved by design. That comparison needs ADAM's flows (Taylor–Green at $Re = 1600$, the
-  channel, the boundary layer; ADAM issue 119), with the flagged fraction and the statistics side by side.
+- **In three-dimensional turbulence every sensor here flags most of the field** (ADAM, above): from the onset of the
+  transition 80–100 % of the Taylor–Green cells at both resolutions, and on the density, the pressure and the velocity
+  each alone (Li, Chen & Ren's, $t = 20$, $64^3$: 78, 77, 54 %). They test smoothness at the grid scale, which an
+  under-resolved turbulent field does not have; they are not shock tests. On the analytic Taylor–Green field above, the
+  initial condition, every sensor but Ren's flags nothing, as ADAM's runs do at $t = 0$. Ducros flags 0.1–2 % of the turbulent cells and 99.2 % of the
+  interaction's shock cells, and is ADAM's choice for its hybrid. The recommendation above (Li, Chen & Ren's for the
+  fewest nonlinear faces) holds for one-dimensional shocked flows, not for turbulence.
