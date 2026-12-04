@@ -14,7 +14,7 @@ use seth
 use seth_test_parameters, only : T_SLACK
 use seth_test_schemes
 use seth_vv_euler
-use seth_vv_riemann, only : riemann_sample
+use seth_vv_riemann, only : exact_state
 use seth_vv_report
 implicit none
 private
@@ -114,7 +114,7 @@ contains
       call vv_open(name//'-exact.dat', u, 'x rho u p (exact, t = '//trim(str_r(tend))//')')
       do i=1, 4000
          x = (i - 0.5_R_P)/4000._R_P
-         write(u, '(4ES24.15)') x, riemann_sample(wl, wr, GAMMA, (x - x0)/tend)
+         write(u, '(4ES24.15)') x, exact_state(wl, wr, GAMMA, (x - x0)/tend)
       enddo
       close(u)
       inquire(file=vv_dir()//'/'//name//'-l1.dat', exist=pos)
@@ -150,7 +150,7 @@ contains
       do ii=1, nn
          xx = (ii - 0.5_R_P)/nn
          w0(:,ii) = merge(wl, wr, xx < x0)
-         ex(:,ii) = riemann_sample(wl, wr, GAMMA, (xx - x0)/tend)
+         ex(:,ii) = exact_state(wl, wr, GAMMA, (xx - x0)/tend)
       enddo
       endsubroutine setup
    endsubroutine riemann_problem

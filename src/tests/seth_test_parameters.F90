@@ -18,7 +18,7 @@ use seth, only : R_P
 implicit none
 private
 public :: EPS_ZT, EPS_FIELD_SENSOR, COMPLEX_STEP, T_SLACK
-public :: TOL_RIEMANN, TOL_KINK, TOL_BISECT, ORDER_FLOOR, ORDER_FLOOR_EULER
+public :: TOL_KINK, TOL_BISECT, ORDER_FLOOR, ORDER_FLOOR_EULER
 public :: TOL_TENO_LINEAR, TOL_FLUX, TOL_KE_PEP, TOL_DEVICE_HOST, TOL_DUCROS, TOL_DUCROS_SQRT
 public :: TOL_DEVICE_STATE, TOL_DEVICE_WR, TOL_DEVICE_FLUX, POSITIVITY_FLOOR, TOL_GOLDEN, TOL_GOLDEN_WR
 public :: GOLDEN_FILE, GOLDEN_SCALE_EXP0, GOLDEN_SCALE_DEXP
@@ -166,7 +166,6 @@ real(R_P), parameter :: COMPLEX_STEP     = 1.e-30_R_P !< As in R8P: normal in R4
                                                       !< should (the step's second-order terms vanish).
 real(R_P), parameter :: T_SLACK          = 6.e-6_R_P  !< Round-off: 1e-14 in ulps.
 ! reference solutions
-real(R_P), parameter :: TOL_RIEMANN = 6.e-6_R_P  !< Round-off: 1e-14 in ulps.
 real(R_P), parameter :: TOL_KINK    = 6.e-6_R_P  !< Round-off: 1e-14 in ulps.
 real(R_P), parameter :: TOL_BISECT  = 2.5e-7_R_P !< A bracket on [0, 1] cannot be narrower than the spacing of R4P
                                                  !< there (6e-8 below 1): two ulps of 1.
@@ -277,7 +276,6 @@ real(R_P), parameter :: COMPLEX_STEP     = 1.e-30_R_P !< Imaginary step of the c
 real(R_P), parameter :: T_SLACK          = 1.e-14_R_P !< Relative slack of the end time of a run, so that rounding
                                                       !< of t does not add a step: a few ulps of 1.
 ! reference solutions
-real(R_P), parameter :: TOL_RIEMANN = 1.e-14_R_P !< Relative convergence of the exact Riemann solver's Newton loop.
 real(R_P), parameter :: TOL_KINK    = 1.e-14_R_P !< Distance from the kink of the Burgers solution at which the
                                                  !< exact solution takes its limit value.
 real(R_P), parameter :: TOL_BISECT  = 1.e-15_R_P !< Bracket width ending the bisection of the Burgers characteristics.

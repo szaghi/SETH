@@ -35,7 +35,7 @@ use seth_test_parameters, only : EULER_FLOOR_N2, ORDERS_AT_FLOOR_OK, ORDER_FLOOR
 use seth_test_schemes
 use seth_vv_euler
 use seth_vv_cases
-use seth_vv_riemann, only : riemann_sample
+use seth_vv_riemann, only : exact_state
 implicit none
 real(R_P), parameter      :: PI = acos(-1._R_P)
 ! Recorded bounds (gfortran -O3, every reconstruction, 2026-11-16): Sod/Lax L1 ratio to PATH_SPLIT 0.71 .. 1.18 (TENO6
@@ -218,7 +218,7 @@ contains
    do i=1, NN
       x = (i - 0.5_R_P)*h
       if (x < 0.2_R_P .or. x > 0.35_R_P) cycle
-      ex = riemann_sample(WL, WR, GAMMA, (x - 0.3_R_P)/0.2_R_P)
+      ex = exact_state(WL, WR, GAMMA, (x - 0.3_R_P)/0.2_R_P)
       einf = max(einf, abs(q(1,i) - ex(1)))
    enddo
    endsubroutine toro1

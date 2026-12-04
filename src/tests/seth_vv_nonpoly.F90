@@ -74,7 +74,7 @@ program seth_vv_nonpoly
 use seth
 use seth_vv_euler
 use seth_vv_cases
-use seth_vv_riemann, only : riemann_sample
+use seth_vv_riemann, only : exact_state
 use seth_test_parameters, only : NP_TOL, NP_NOISE_FLOOR
 use seth_test_schemes, only : SCHEMES, NALL, reconstruct, rbf_dx
 use selah, only : stepper, box, box_interior, SCHEME_SSP_33, FORM_SHU_OSHER_2R ! the time integrator (SELAH #2)
@@ -150,8 +150,8 @@ contains
    h = 1._R_P/N
    ! the exact contact: speed u*, densities either side of it
    us = star_velocity(wl, wr)
-   w = riemann_sample(wl, wr, GAMMA, us - 1.e-6_R_P) ; rl = w(1)
-   w = riemann_sample(wl, wr, GAMMA, us + 1.e-6_R_P) ; rr = w(1)
+   w = exact_state(wl, wr, GAMMA, us - 1.e-6_R_P) ; rl = w(1)
+   w = exact_state(wl, wr, GAMMA, us + 1.e-6_R_P) ; rr = w(1)
    xc = 0.5_R_P + us*tend
    lo = min(rl, rr) + 0.05_R_P*abs(rl - rr) ; hi = max(rl, rr) - 0.05_R_P*abs(rl - rr)
    do i=1, N
@@ -162,7 +162,7 @@ contains
       l1(k) = 0._R_P ; wid(k) = 0._R_P
       do i=1, N
          x = (i - 0.5_R_P)*h
-         w = riemann_sample(wl, wr, GAMMA, (x - 0.5_R_P)/tend)
+         w = exact_state(wl, wr, GAMMA, (x - 0.5_R_P)/tend)
          l1(k) = l1(k) + abs(q(1,i) - w(1))*h
          if (abs(x - xc) < 0.1_R_P .and. q(1,i) > lo .and. q(1,i) < hi) wid(k) = wid(k) + 1._R_P
       enddo
@@ -187,7 +187,7 @@ contains
    best = huge(1._R_P) ; us = 0._R_P
    do i=0, 20000
       xi = -5._R_P + 10._R_P*i/20000._R_P
-      w = riemann_sample(wl, wr, GAMMA, xi)
+      w = exact_state(wl, wr, GAMMA, xi)
       if (abs(w(2) - xi) < best) then ; best = abs(w(2) - xi) ; us = w(2) ; endif
    enddo
    endfunction star_velocity
@@ -212,7 +212,7 @@ contains
    l1s = 0._R_P
    do i=1, N
       x = (i - 0.5_R_P)*h
-      w = riemann_sample(wl, wr, GAMMA, (x - 0.5_R_P)/tend)
+      w = exact_state(wl, wr, GAMMA, (x - 0.5_R_P)/tend)
       l1s(1) = l1s(1) + abs(qd(1,i) - w(1))*h ; l1s(2) = l1s(2) + abs(qs(1,i) - w(1))*h
    enddo
    dq = maxval(abs(qd(1,1:N) - qs(1,1:N)))
@@ -317,7 +317,7 @@ contains
                    'x rho-exact rho: teno5 teno5_dr teno5_thinc teno5_rbf_dr (N = 100)')
       do i=1, NC
          x = (i - 0.5_R_P)*h
-         w = riemann_sample(merge(SOD_L, LAX_L, j == 1), merge(SOD_R, LAX_R, j == 1), GAMMA, &
+         w = exact_state(merge(SOD_L, LAX_L, j == 1), merge(SOD_R, LAX_R, j == 1), GAMMA, &
                             (x - 0.5_R_P)/merge(0.2_R_P, 0.13_R_P, j == 1))
          write(uf, '(6ES16.8)') x, w(1), prof(i,:)
       enddo
@@ -330,8 +330,8 @@ contains
    enddo
    tf = [(0.2_R_P*f/(NF - 1), f=0, NF-1)] ; tf(1) = 1.e-12_R_P ! kind-ok: a first frame just after 0
    us = star_velocity(SOD_L, SOD_R)
-   w = riemann_sample(SOD_L, SOD_R, GAMMA, us - 1.e-6_R_P) ; rl = w(1)
-   w = riemann_sample(SOD_L, SOD_R, GAMMA, us + 1.e-6_R_P) ; rr = w(1)
+   w = exact_state(SOD_L, SOD_R, GAMMA, us - 1.e-6_R_P) ; rl = w(1)
+   w = exact_state(SOD_L, SOD_R, GAMMA, us + 1.e-6_R_P) ; rr = w(1)
    lo = min(rl, rr) + 0.05_R_P*abs(rl - rr) ; hi = max(rl, rr) - 0.05_R_P*abs(rl - rr)
    do k=1, 3
       call euler_run(scheme_id(FN(k)), PATH_SPLIT, w0(:,1:NC), NC, h, BC_TRANSMISSIVE, 0.2_R_P, 0.5_R_P, &
@@ -573,15 +573,15 @@ contains
             l1(1) = 0._R_P ; rmax = -huge(1._R_P) ; rmin = huge(1._R_P)
             do i=1, NE
                x = (i - 0.5_R_P)*h
-               w = riemann_sample(wl, wr, GAMMA, (x - 0.5_R_P)/tend)
+               w = exact_state(wl, wr, GAMMA, (x - 0.5_R_P)/tend)
                l1(1) = l1(1) + abs(q(1,i) - w(1))*h
                rmax = max(rmax, w(1)) ; rmin = min(rmin, w(1))
             enddo
             osh = max(maxval(q(1,1:NE)) - rmax, rmin - minval(q(1,1:NE)), 0._R_P)
             if (k <= 2) then
                us = star_velocity(wl, wr) ; xc = 0.5_R_P + us*tend
-               w = riemann_sample(wl, wr, GAMMA, us - 1.e-6_R_P) ; rl = w(1)
-               w = riemann_sample(wl, wr, GAMMA, us + 1.e-6_R_P) ; rr = w(1)
+               w = exact_state(wl, wr, GAMMA, us - 1.e-6_R_P) ; rl = w(1)
+               w = exact_state(wl, wr, GAMMA, us + 1.e-6_R_P) ; rr = w(1)
                lo = min(rl, rr) + 0.05_R_P*abs(rl - rr) ; hi = max(rl, rr) - 0.05_R_P*abs(rl - rr)
                cw = 0._R_P
                do i=1, NE
