@@ -4,7 +4,7 @@ program seth_test_positivity
 !<
 !< For nv = 3, 4, 5 (q = rho, nv-2 momentum components, E; ideal gas, gamma = 1.4), on random cell pairs with densities
 !< and pressures from 1e-8 to 1 and velocities up to 10 (near vacuum: kinetic energy far above the internal one), the
-!< low-order flux is the Lax-Friedrichs flux with alpha = max(|u_n| + c) of the two cells and lam = 1/alpha (CFL 1/2,
+!< low-order flux is RUTH's Lax-Friedrichs flux with alpha = max(|u_n| + c) of the two cells and lam = 1/alpha (CFL 1/2,
 !< the limit of HAS), and the high-order flux is that flux plus a random perturbation, often large enough to break
 !< positivity. Asserted:
 !<
@@ -23,6 +23,7 @@ program seth_test_positivity
 use seth
 use seth_test_parameters, only : POS_RANGE_EXP, TOL_THETA
 use seth_test_rng, only : seed_rng
+use seth_vv_ruth, only : ruth_llf
 implicit none
 real(R_P),    parameter :: G = 1.4_R_P, EPS = SETH_POSITIVITY_EPS
 integer(I4P), parameter :: NR = 20000_I4P
@@ -38,7 +39,7 @@ do nv=3, 5
       call random_state(nv, ql(1:nv)) ; call random_state(nv, qr(1:nv))
       alpha = max(speed(nv, ql(1:nv)), speed(nv, qr(1:nv)))
       lam = 1._R_P/alpha
-      fl(1:nv) = 0.5_R_P*(flux(nv, ql(1:nv)) + flux(nv, qr(1:nv))) - 0.5_R_P*alpha*(qr(1:nv) - ql(1:nv))
+      call ruth_llf(nv, G, ql(1:nv), qr(1:nv), alpha, fl(1:nv)) ! RUTH's Lax-Friedrichs flux (issue #12)
       ! 6. the premise: the low-order flux is admissible under its CFL limit
       if (.not.(adm(nv, ql(1:nv) - lam*fl(1:nv), 0._R_P, 0._R_P) .and. &
                 adm(nv, qr(1:nv) + lam*fl(1:nv), 0._R_P, 0._R_P))) &
@@ -213,7 +214,7 @@ contains
       call random_state(nv, ql(1:nv)) ; call random_state(nv, qr(1:nv))
       alpha = max(speed(nv, ql(1:nv)), speed(nv, qr(1:nv)))
       lam = 10._R_P/alpha
-      fl(1:nv) = 0.5_R_P*(flux(nv, ql(1:nv)) + flux(nv, qr(1:nv))) - 0.5_R_P*alpha*(qr(1:nv) - ql(1:nv))
+      call ruth_llf(nv, G, ql(1:nv), qr(1:nv), alpha, fl(1:nv)) ! RUTH's Lax-Friedrichs flux (issue #12)
       if (adm(nv, ql(1:nv) - lam*fl(1:nv), EPS, EPS) .and. &
           adm(nv, qr(1:nv) + lam*fl(1:nv), EPS, EPS)) cycle
       nfound = nfound + 1

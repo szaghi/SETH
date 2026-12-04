@@ -24,7 +24,9 @@ one-sided states are admissible, with the largest admissible blending factor, an
 
 `seth_test_positivity` draws random cell pairs (fixed seed): densities and pressures log-uniform in $[10^{-8}, 1]$,
 velocities up to 10 (near vacuum: kinetic energy far above the internal one), `nv` $= 3, 4, 5$. The low-order flux
-is Lax–Friedrichs with the maximal speed of the pair and $\lambda = 1/\alpha$ (CFL $\tfrac12$, the limit of Hu, Adams
+is Lax–Friedrichs, [RUTH](https://github.com/szaghi/RUTH)'s `ruth_euler_llf_speeds` (through
+[`seth_vv_ruth.F90`](https://github.com/szaghi/SETH/blob/main/src/tests/seth_vv_ruth.F90), issue #12), with the
+maximal speed of the pair and $\lambda = 1/\alpha$ (CFL $\tfrac12$, the limit of Hu, Adams
 & Shu); the high-order flux is that flux plus a random perturbation of up to $10\times$ the fluxes' magnitude.
 Asserted, every check with the test's own admissibility function so that a defect of the library's cannot hide itself:
 

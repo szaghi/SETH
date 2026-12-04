@@ -25,6 +25,7 @@ use omp_lib, only : omp_get_num_devices, omp_is_initial_device
 #endif
 use seth_test_parameters, only : EPS_ZT, POS_RANGE_EXP, POSITIVITY_FLOOR, TOL_DEVICE_FLUX, TOL_DEVICE_STATE, &
                                  TOL_DEVICE_WR
+use seth_vv_ruth, only : ruth_llf ! the limiter case's low-order flux, on the host (issue #12)
 implicit none
 integer(I4P), parameter :: N = 4096_I4P
 integer(I4P), parameter :: NK = 74_I4P
@@ -1502,7 +1503,7 @@ contains
 
    subroutine limiter_case(nv)
    !< seth_positivity_euler on the device against the host: NL deterministic cell pairs (an integer LCG: rho and p
-   !< log-uniform in [1e-8, 1], velocities in [-10, 10]), Lax-Friedrichs low-order flux at CFL 1/2, a perturbed
+   !< log-uniform in [1e-8, 1], velocities in [-10, 10]), RUTH's Lax-Friedrichs low-order flux at CFL 1/2, a perturbed
    !< high-order flux. theta within 1e-10 and the flux within 1e-10 of its magnitude (the closed form's square root and
    !< the multiply-adds may round differently), and every device flux admissible (checked on the host).
    integer(I4P), intent(in) :: nv
@@ -1517,7 +1518,7 @@ contains
    do i=1, NL
       call lim_state(nv, st, ql(:,i)) ; call lim_state(nv, st, qr(:,i))
       a = max(lim_speed(nv, ql(:,i)), lim_speed(nv, qr(:,i))) ; lam(i) = 1._R_P/a
-      fl(:,i) = 0.5_R_P*(lim_flux(nv, ql(:,i)) + lim_flux(nv, qr(:,i))) - 0.5_R_P*a*(qr(:,i) - ql(:,i))
+      call ruth_llf(nv, GM, ql(:,i), qr(:,i), a, fl(:,i)) ! RUTH's Lax-Friedrichs flux, on the host (issue #12)
       do k=1, nv
          b = lim_rnd(st)
          fh(k,i) = fl(k,i) + (2._R_P*b - 1._R_P)*(abs(fl(k,i)) + abs(ql(k,i)) + abs(qr(k,i))) &
@@ -1574,15 +1575,6 @@ contains
    enddo
    q(nv) = p/0.4_R_P + 0.5_R_P*dot_product(q(2:nv-1), q(2:nv-1))/rho
    endsubroutine lim_state
-
-   pure function lim_flux(nv, q) result(fx)
-   !< The Euler flux normal to direction 1 (gamma = 1.4).
-   integer(I4P), intent(in) :: nv
-   real(R_P),    intent(in) :: q(nv)
-   real(R_P)                :: fx(nv), u, p
-   u = q(2)/q(1) ; p = 0.4_R_P*(q(nv) - 0.5_R_P*dot_product(q(2:nv-1), q(2:nv-1))/q(1))
-   fx = u*q ; fx(2) = fx(2) + p ; fx(nv) = fx(nv) + p*u
-   endfunction lim_flux
 
    pure logical function lim_adm_ro(nv, q, mag) result(ok)
    !< rho and p above the floor 1e-13 to the round-off of the one-sided state q (mag = |q_cell| + |lam f|): the
