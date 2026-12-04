@@ -23,14 +23,17 @@ check = fobis fetch
         bash scripts/run_tests.sh
 
 # PENF is compiled from its sources by the compiler of the mode (no per-compiler PENF build to keep in step).
-# FUNDAL and SELAH serve the tests only (SELAH issue #2: the time integrators of the tests come from SELAH, the one
-# source of the time operators; SETH is a source of space operators): the library modes build seth.F90's tree, which
-# uses neither. fobis fetch is not recursive, so SELAH's own dependencies (PENF, FUNDAL) are listed here
+# FUNDAL, SELAH and RUTH serve the tests only (SELAH issue #2: the time integrators of the tests come from SELAH, the one
+# source of the time operators; issue #12: their Riemann solvers, characteristic eigenvectors and exact Riemann solution
+# come from RUTH, the one source of Riemann solvers; SETH is a source of space operators): the library modes build
+# seth.F90's tree, which uses none of them. fobis fetch is not recursive, so SELAH's and RUTH's own dependencies (PENF,
+# FUNDAL) are listed here
 [dependencies]
 deps_dir = src/third_party
 PENF     = https://github.com/szaghi/PENF :: branch=master
 FUNDAL   = https://github.com/szaghi/FUNDAL :: branch=main
 SELAH    = https://github.com/szaghi/SELAH :: branch=main
+RUTH     = https://github.com/szaghi/RUTH :: branch=main
 
 [modes]
 # the first mode is the default (fobis build, scripts/install.sh): the library any gfortran can build
@@ -52,6 +55,7 @@ modes = static-gnu shared-gnu static-selah-gnu static-selah-nvf static-selah-nvf
 $EXDIRS = PENF/src/tests/ PENF/src/third_party/ PENF/scripts/ PENF/docs/
           FUNDAL/src/tests/ FUNDAL/src/examples/ FUNDAL/docs/ FUNDAL/compilers_proofs/ FUNDAL/scripts/
           SELAH/src/tests/ SELAH/src/bench/ SELAH/src/third_party/ SELAH/docs/ SELAH/scripts/ SELAH/notes/
+          RUTH/src/tests/ RUTH/src/bench/ RUTH/src/third_party/ RUTH/docs/ RUTH/scripts/ RUTH/notes/
 $STD_GNU = -std=f2018
 $STD_INT = -standard-semantics -std18
 # NVIDIA compute capability of the OpenACC modes; override with --varset (e.g. --varset cc90)

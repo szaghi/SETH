@@ -17,8 +17,8 @@ SETH is available under your choice of license.
 
 SETH's library needs [PENF](https://github.com/szaghi/PENF) (the kinds). Its tests and documentation examples also
 take [SELAH](https://github.com/szaghi/SELAH) (the time integrators) and [FUNDAL](https://github.com/szaghi/FUNDAL)
-(SELAH's memory and device layer). All three are fetched by `fobis fetch` (or fpm), not shipped in this repository,
-and are offered under the same four licenses.
+(SELAH's memory and device layer), and the tests [RUTH](https://github.com/szaghi/RUTH) (the Riemann solvers). All four
+are fetched by `fobis fetch` (or fpm), not shipped in this repository, and are offered under the same four licenses.
 
 ## Documentation
 

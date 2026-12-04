@@ -20,7 +20,7 @@ Then [run the tests](#running-the-tests) and the [Quick start](./quickstart).
 | **Operating system** | Linux, or another POSIX system | Developed and tested on Linux. |
 | **Windows** | through [WSL 2](https://learn.microsoft.com/windows/wsl/) | WSL runs Linux, and SETH with it. Native Windows toolchains are not tested. |
 | **Build system** | [FoBiS](https://github.com/szaghi/FoBiS) 3.8+ or [fpm](https://fpm.fortran-lang.org) | No CMake or make build is shipped. |
-| **Dependencies** | none to install | [PENF](https://github.com/szaghi/PENF) (the kinds) for the library; [SELAH](https://github.com/szaghi/SELAH) (the time integrators) and [FUNDAL](https://github.com/szaghi/FUNDAL) (SELAH's memory layer) for the tests and the documentation examples. `fobis fetch` clones all three into `src/third_party/`; fpm fetches them itself. |
+| **Dependencies** | none to install | [PENF](https://github.com/szaghi/PENF) (the kinds) for the library; [SELAH](https://github.com/szaghi/SELAH) (the time integrators) and [FUNDAL](https://github.com/szaghi/FUNDAL) (SELAH's memory layer) for the tests and the documentation examples; [RUTH](https://github.com/szaghi/RUTH) (the Riemann solvers, the characteristic eigenvectors and the exact Riemann solution) for the tests. `fobis fetch` clones all four into `src/third_party/`; fpm fetches them itself. |
 
 Optional tools:
 
@@ -39,7 +39,7 @@ Optional tools:
 curl -fsSL https://raw.githubusercontent.com/szaghi/SETH/main/scripts/install.sh | bash -s -- --repo szaghi/SETH --download git --build fobis
 ```
 
-This clones the `main` branch into `./SETH`, fetches PENF, FUNDAL and SELAH with `fobis fetch`, and builds the
+This clones the `main` branch into `./SETH`, fetches PENF, FUNDAL, SELAH and RUTH with `fobis fetch`, and builds the
 default mode, `static-gnu`: `SETH/lib/gnu/static/libseth.a` and its modules in `SETH/lib/gnu/static/mod/`.
 
 - **Repository:** `--repo szaghi/SETH` is needed when the script is piped (it reads the repository from the git remote
@@ -57,7 +57,7 @@ default mode, `static-gnu`: `SETH/lib/gnu/static/libseth.a` and its modules in `
 
 ```bash
 git clone https://github.com/szaghi/SETH && cd SETH
-fobis fetch                      # PENF, FUNDAL, SELAH
+fobis fetch                      # PENF, FUNDAL, SELAH, RUTH
 fobis build --mode static-gnu    # lib/gnu/static/libseth.a
 ```
 
@@ -67,8 +67,9 @@ The modules are in `lib/gnu/static/mod/`. Compile your program against them and 
 gfortran -I SETH/lib/gnu/static/mod my_program.F90 SETH/lib/gnu/static/libseth.a -o my_program
 ```
 
-The library modes compile `seth.F90` and PENF only: FUNDAL and SELAH serve the tests. Every test mode adds FUNDAL's
-include directory (SELAH's kernels include `fundal.H`) and `-DFUNDAL_NO_MPI`.
+The library modes compile `seth.F90` and PENF only: FUNDAL, SELAH and RUTH serve the tests. Every test mode adds
+FUNDAL's include directory (SELAH's kernels include `fundal.H`) and `-DFUNDAL_NO_MPI`, and compiles RUTH's library from
+its sources with the mode's compiler and kind (RUTH stops the build if its kind and PENF's differ).
 
 ### Build modes
 

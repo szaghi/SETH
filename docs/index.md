@@ -130,7 +130,7 @@ Pick a scheme: the stencil it reads, its name and its call follow.</p>
 
 ```bash [Build and test]
 git clone https://github.com/szaghi/SETH && cd SETH
-fobis fetch                                                   # PENF, FUNDAL, SELAH
+fobis fetch                                                   # PENF, FUNDAL, SELAH, RUTH
 fobis build --mode static-gnu                                 # lib/gnu/static/libseth.a
 fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the 43 test programs
 ```

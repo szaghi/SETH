@@ -121,7 +121,7 @@ Contributions are welcome: see the [Contributing](./contributing) page.
 ## License
 
 SETH is available under your choice of the GNU GPL v3 (`GPL-3.0-or-later`), BSD 2-Clause (`BSD-2-Clause`), BSD
-3-Clause (`BSD-3-Clause`) or MIT (`MIT`) license. Its dependencies PENF, FUNDAL and SELAH are offered under the same
-four. The licence texts, and where the figures of these pages come from: [License](./license).
+3-Clause (`BSD-3-Clause`) or MIT (`MIT`) license. Its dependencies PENF, FUNDAL, SELAH and RUTH are offered under the
+same four. The licence texts, and where the figures of these pages come from: [License](./license).
 
 © [Stefano Zaghi](https://github.com/szaghi)
