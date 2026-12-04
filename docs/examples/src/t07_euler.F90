@@ -4,15 +4,18 @@ program t07_euler
 !data sod.txt
 use seth
 use selah, only : stepper, box, box_interior, SCHEME_SSP_33, FORM_SHU_OSHER_2R   ! the time integrator: SELAH's
+use ruth, only : ruth_euler_exact_star, ruth_euler_exact_sample                  ! the exact solution: RUTH's
 implicit none
 real(R_P), parameter :: GAMMA = 1.4_R_P
 integer,   parameter :: N = 200, NG = 3
+real(R_P), parameter :: WL(3) = [1._R_P, 0._R_P, 1._R_P], WR(3) = [0.125_R_P, 0._R_P, 0.1_R_P] ! rho, u, p
 real(R_P)            :: q(3,N), h, x, w(3), err, umax, pstar, ustar, tv, u_old, wend(3,N,2)
 integer              :: i, k, fu
+integer(I4P)         :: iterations
 logical              :: characteristic
 
 h = 1._R_P/N
-call star_state([1._R_P, 0._R_P, 1._R_P], [0.125_R_P, 0._R_P, 0.1_R_P], pstar, ustar)
+call ruth_euler_exact_star(GAMMA, WL(1), WL(2), WL(3), WR(1), WR(2), WR(3), pstar, ustar, iterations)
 print '(A)', "Sod's shock tube, 200 points, t = 0.2, TENO5"
 print '(A,F8.5)', '  exact velocity behind the shock, u* = ', ustar
 print '(A)', '  splitting         L1(rho)   max u - u*   TV(u) - 2 u*'
@@ -20,7 +23,7 @@ do k=1, 2
    characteristic = k == 1
    do i=1, N                                    ! point values at x_i = (i - 1/2) h: finite differences
       x = (i - 0.5_R_P)*h
-      q(:,i) = prim2cons(merge([1._R_P, 0._R_P, 1._R_P], [0.125_R_P, 0._R_P, 0.1_R_P], x < 0.5_R_P))
+      q(:,i) = prim2cons(merge(WL, WR, x < 0.5_R_P))
    enddo
    call evolve(q, 0.2_R_P, characteristic)
    err = 0 ; umax = 0 ; tv = 0
@@ -164,56 +167,13 @@ contains
    call st%destroy
    endsubroutine evolve
 
-   subroutine star_state(wl, wr, pstar, ustar)
-   !< The pressure and velocity between the waves of the Riemann problem (Toro, chapter 4: Newton on p).
-   real(R_P), intent(in)  :: wl(3), wr(3)
-   real(R_P), intent(out) :: pstar, ustar
-   real(R_P)              :: fl, fr, dl, dr
-   integer                :: it
-   pstar = 0.5_R_P*(wl(3) + wr(3))
-   do it=1, 50
-      call pfun(pstar, wl, fl, dl) ; call pfun(pstar, wr, fr, dr)
-      pstar = pstar - (fl + fr + wr(2) - wl(2))/(dl + dr)
-   enddo
-   call pfun(pstar, wl, fl, dl) ; call pfun(pstar, wr, fr, dr)
-   ustar = 0.5_R_P*(wl(2) + wr(2) + fr - fl)
-   endsubroutine star_state
-
-   pure subroutine pfun(p, w, f, d)
-   real(R_P), intent(in)  :: p, w(3)
-   real(R_P), intent(out) :: f, d
-   real(R_P)              :: a, b, c
-   c = sqrt(GAMMA*w(3)/w(1))
-   if (p > w(3)) then                           ! shock
-      a = 2/((GAMMA + 1)*w(1)) ; b = (GAMMA - 1)/(GAMMA + 1)*w(3)
-      f = (p - w(3))*sqrt(a/(p + b)) ; d = sqrt(a/(p + b))*(1 - 0.5_R_P*(p - w(3))/(p + b))
-   else                                         ! rarefaction
-      f = 2*c/(GAMMA - 1)*((p/w(3))**((GAMMA - 1)/(2*GAMMA)) - 1)
-      d = (p/w(3))**(-(GAMMA + 1)/(2*GAMMA))/(w(1)*c)
-   endif
-   endsubroutine pfun
-
    pure function exact_rho(x, t, pstar, ustar) result(rho)
-   !< The exact density of Sod's problem: rarefaction left, contact, shock right.
+   !< The exact density of Sod's problem at x and t, sampled at s = (x - 1/2)/t from its star values.
    real(R_P), intent(in) :: x, t, pstar, ustar
-   real(R_P)             :: rho, s, cl, cstar, rhol, rhor, rho_sl, rho_sr, sh
-   rhol = 1 ; rhor = 0.125_R_P ; cl = sqrt(GAMMA)
-   s = (x - 0.5_R_P)/t
-   rho_sl = rhol*(pstar/1)**(1/GAMMA)
-   cstar = cl*(pstar/1)**((GAMMA - 1)/(2*GAMMA))
-   rho_sr = rhor*((pstar/0.1_R_P + (GAMMA - 1)/(GAMMA + 1))/((GAMMA - 1)/(GAMMA + 1)*pstar/0.1_R_P + 1))
-   sh = sqrt(GAMMA*0.1_R_P/rhor)*sqrt((GAMMA + 1)/(2*GAMMA)*pstar/0.1_R_P + (GAMMA - 1)/(2*GAMMA))
-   if (s < -cl) then
-      rho = rhol
-   elseif (s < ustar - cstar) then              ! inside the rarefaction fan
-      rho = rhol*(2/(GAMMA + 1) + (GAMMA - 1)/((GAMMA + 1)*cl)*(-s))**(2/(GAMMA - 1))
-   elseif (s < ustar) then
-      rho = rho_sl
-   elseif (s < sh) then
-      rho = rho_sr
-   else
-      rho = rhor
-   endif
+   real(R_P)             :: rho, u, p
+   integer(I4P)          :: side
+   call ruth_euler_exact_sample(GAMMA, WL(1), WL(2), WL(3), WR(1), WR(2), WR(3), pstar, ustar, (x - 0.5_R_P)/t, &
+                                rho, u, p, side)
    endfunction exact_rho
 
    elemental real(R_P) function rounded(v)

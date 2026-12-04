@@ -13,6 +13,11 @@ cookbook take it from [SELAH](https://szaghi.github.io/SELAH/), its `SCHEME_SSP_
 SETH's residual, as a solver built on SETH does: SETH is a source of space operators, SELAH of the time operators
 (chapter 11 on the GPU, with SELAH's device build).
 
+The Riemann problem, by the same rule: chapter 7 takes the exact solution it measures its error against from
+[RUTH](https://github.com/szaghi/RUTH), the family's Riemann solvers; chapter 8 writes its first-order Lax–Friedrichs
+flux by hand, one line, because that flux and its condition $2\Delta t/h\,a \le 1$ are what the positivity limiter
+blends with.
+
 ```mermaid
 flowchart LR
   A[1 one face] --> B[2 a line] --> C[3 a conservation law] --> D[4 the weights] --> E[5 TENO]

@@ -17,6 +17,7 @@ The build modes of `fobos` and the scripts of the repository, each with what it 
 | `static-gnu-r4`, `static-nvf-r4`, `static-intel-r4`, `shared-gnu-r4`, `shared-nvf-r4`, `shared-intel-r4` | the same in single precision, `R_P = R4P` ([Precision](./precision)) |
 | `example-t11-nvf-oac` | tutorial chapter 11 on the GPU (`exe-gpu/t11_gpu`): nvfortran with OpenACC on `$GPU_CC`, SELAH and FUNDAL in their device build (`-DDEV_OAC -DCOMPILER_NVF`) |
 | `static-selah-gnu` | [SELAH](https://szaghi.github.io/SELAH/)'s library from `src/third_party/SELAH`, gfortran: the time integrator of the docs examples, linked by `scripts/docs_examples.sh` after `libseth.a` |
+| `static-ruth-gnu` | [RUTH](https://github.com/szaghi/RUTH)'s library from `src/third_party/RUTH`, gfortran: the exact Riemann solution of tutorial chapter 7, linked by `scripts/docs_examples.sh` after `libselah.a` |
 | `tests-gnu`, `tests-nvf`, `tests-intel` | the test programs, optimised, into `exe/` |
 | `tests-gnu-debug`, `tests-nvf-debug`, `tests-intel-debug` | the test programs with every runtime check |
 | `tests-gnu-coverage` | the test programs instrumented for coverage (`fobis rule --ex makecoverage-analysis`) |

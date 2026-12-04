@@ -96,6 +96,7 @@ its sources with the mode's compiler and kind (RUTH stops the build if its kind 
 | `bench-arrays-gnu`, `bench-arrays-nvf`, `bench-arrays-nvf-oac` | `seth_bench_device_arrays`: automatic arrays and run-time loop extents in device kernels |
 | `bench-kinds-gnu`, `bench-kinds-nvf-oac`, `bench-gnu-r4`, `bench-nvf-oac-r4` | `seth_bench_kinds`: the kernels in double and in single precision ([Precision](./precision)) |
 | `static-selah-gnu`, `static-selah-nvf`, `static-selah-nvf-r4` | SELAH's static library from `src/third_party/SELAH`: the time integrator of the documentation examples and of the OpenACC tests |
+| `static-ruth-gnu` | RUTH's static library from `src/third_party/RUTH`: the exact Riemann solution of tutorial chapter 7 |
 | `example-t11-nvf-oac` | the program of [tutorial 11](/tutorial/11-gpu), `t11_gpu`, with OpenACC |
 
 The GPU modes take the target from a varset: `--varset cc80|cc89|cc90` for NVIDIA (cc89 by default; `iac`: cc80 with

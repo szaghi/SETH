@@ -34,7 +34,8 @@ This is finite differences: the cells hold point values and the face fluxes are 
 
 *Sod at t = 0.2, 200 points. The two splittings look alike at this scale; on the $u^*$ plateau (bottom right) the component-wise one oscillates by up to $6.5\cdot10^{-3}$, the characteristic one by $6\cdot10^{-4}$.*
 
-- The exact solution is computed by the program (Toro's Newton iteration on the pressure between the waves).
+- The exact solution is [RUTH](https://github.com/szaghi/RUTH)'s exact Riemann solver: `ruth_euler_exact_star`
+  (Toro's Newton iteration on the pressure between the waves) and `ruth_euler_exact_sample` at $s = (x - 1/2)/t$.
 - The characteristic splitting has the smaller $L_1$ error, and its velocity overshoots the exact plateau $u^*$ by
   $6\cdot10^{-4}$.
 - The component-wise splitting overshoots by $6.5\cdot10^{-3}$, and the excess of total variation of the velocity

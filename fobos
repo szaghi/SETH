@@ -37,7 +37,7 @@ RUTH     = https://github.com/szaghi/RUTH :: branch=main
 
 [modes]
 # the first mode is the default (fobis build, scripts/install.sh): the library any gfortran can build
-modes = static-gnu shared-gnu static-selah-gnu static-selah-nvf static-selah-nvf-r4 example-t11-nvf-oac
+modes = static-gnu shared-gnu static-selah-gnu static-ruth-gnu static-selah-nvf static-selah-nvf-r4 example-t11-nvf-oac
         static-nvf shared-nvf
         static-intel shared-intel
         tests-gnu tests-gnu-debug tests-gnu-coverage
@@ -111,6 +111,16 @@ output    = libselah.a
 build_dir = lib/gnu/static-selah/
 include   = src/third_party/FUNDAL/src/lib/
 preproc   = -DFUNDAL_NO_MPI
+
+# RUTH's library, built from its fetched sources with SETH's toolchain: the exact Riemann solution of tutorial chapter 7,
+# which scripts/docs_examples.sh links after libselah.a (issue #12: RUTH is the family's source of Riemann solvers)
+[static-ruth-gnu]
+help      = RUTH's static library from src/third_party/RUTH, gfortran, optimised (the docs examples' exact Riemann solution)
+template  = template-gnu template-release
+target    = src/third_party/RUTH/src/lib/ruth.F90
+mklib     = static
+output    = libruth.a
+build_dir = lib/gnu/static-ruth/
 
 [static-selah-nvf]
 help      = SELAH's static library from src/third_party/SELAH, nvfortran, optimised, host (no -acc): the time integrator
