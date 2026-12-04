@@ -5,7 +5,8 @@
 # script runs locally, in `docker run <image>` and in CI.
 set -euo pipefail
 echo "toolchain: $TOOLCHAIN ($TOOLCHAIN_OS, $TOOLCHAIN_FAMILY), FC=$FC"
-# the separation of time (SELAH) and space (GIDEON, SETH) operators: no copy in the tests (SELAH issue #2)
+# the separation of time (SELAH), space (GIDEON, SETH) and Riemann (RUTH) operators: no copy in the tests (SELAH issue #2,
+# issue #12)
 python3 scripts/check_separation.py --self-test
 python3 scripts/check_separation.py
 fobis fetch

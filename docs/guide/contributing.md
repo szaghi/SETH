@@ -21,9 +21,11 @@ is welcome. The project follows a KISS (Keep It Simple and Stupid) philosophy.
    git checkout -b fix/my_contribution
    ```
 3. Test your changes with `fobis fetch && fobis build --mode tests-gnu && bash scripts/run_tests.sh` (the fetch clones
-   PENF, and FUNDAL and SELAH for the tests). A test that advances a solution in time takes its integrator from SELAH,
-   never a hand-written step: SETH is a source of space operators, SELAH of the time operators (SELAH issue #2);
-   `python3 scripts/check_separation.py` checks it, and CI runs it
+   PENF, and FUNDAL, SELAH and RUTH for the tests). A test that advances a solution in time takes its integrator from
+   SELAH, never a hand-written step, and a test that needs a Riemann flux, the characteristic eigenvectors or the exact
+   Riemann solution takes them from RUTH (through `src/tests/seth_vv_ruth.F90`), never a hand-written solver: SETH is a
+   source of space operators, SELAH of the time operators, RUTH of the Riemann solvers (SELAH issue #2, issue #12);
+   `python3 scripts/check_separation.py`, the family's one file (RUTH's copy), checks both, and CI runs it
 4. Check for unnecessary whitespace: `git diff --check`
 5. Submit a pull request with a clear commit message
 
