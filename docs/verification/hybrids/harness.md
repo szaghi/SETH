@@ -22,6 +22,7 @@ solver's policy (roadmap issue #4, steps 3.4 and 4.3).
 | Item | Choice | Code |
 |---|---|---|
 | Smooth | the density wave of [A4](../accuracy/euler-order), $N = 20 \dots 160$; the sensor must flag nothing | [`seth_vv_hybrid.F90`](https://github.com/szaghi/SETH/blob/main/src/tests/seth_vv_hybrid.F90), [`seth_vv_euler.F90`](https://github.com/szaghi/SETH/blob/main/src/tests/seth_vv_euler.F90) |
+| Fluxes | the Roe-averaged eigenvectors, the interpolation path's HLLC and the limiter's Lax–Friedrichs flux are [RUTH](https://github.com/szaghi/RUTH)'s (issue #12) | [`seth_vv_ruth.F90`](https://github.com/szaghi/SETH/blob/main/src/tests/seth_vv_ruth.F90) |
 | J1 junction | the same wave, KEEP-PE on the left half of the faces and TENO5 on the right, whatever the sensor | |
 | J3 conservation | 64 periodic cells, KEEP-PE or TENO5 at random faces, 50 steps: the totals of mass, momentum, energy | |
 | Shocks | Sod and Lax (200 cells, exact solution), Shu–Osher (400 cells, 16× WENO5-JS reference, the left end a fixed supersonic inflow); TENO5, WENO-Z5, TENO6, each pure and in both hybrids | |

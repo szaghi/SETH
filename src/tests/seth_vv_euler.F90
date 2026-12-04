@@ -8,7 +8,8 @@ module seth_vv_euler
 !< discretizations, the two ways SETH's kernels are used and a variant of the first:
 !<
 !< - PATH_SPLIT, the reconstruction kernels: flux splitting (Shu & Osher 1989; Jiang & Shu 1996) on characteristic
-!<   variables. At each face the Roe-averaged left and right eigenvectors L, R project the stencil's states and fluxes,
+!<   variables. At each face the Roe-averaged left and right eigenvectors L, R (RUTH's, through seth_vv_ruth: issue
+!<   #12) project the stencil's states and fluxes,
 !<   w = L q, g = L f; global Lax-Friedrichs splitting per field, g+- = (g +- alpha_k w)/2, alpha_k = max |lambda_k|
 !<   over the domain times 1.1; g+ is reconstructed with the left bias (vp), g- with the right bias (vm), and
 !<   F = R (rp + rm). The 10% margin keeps the split fluxes free of degenerate critical points: with alpha = max|lambda|
@@ -16,7 +17,8 @@ module seth_vv_euler
 !<   order at second-order critical points (seth_test_critical_points);
 !< - PATH_INTERP, the interpolation kernels: the alternative finite-difference formulation (Shu & Osher 1988; Jiang,
 !<   Shu & Zhang 2013). The characteristic variables w = L q are interpolated to the face (left and right states), a
-!<   Riemann solver (HLLC, Toro et al. 1994 with Davis-Einfeldt speeds) gives F0, and the flux is corrected to high
+!<   Riemann solver (RUTH's HLLC, Toro et al. 1994 with Batten's contact speed and Davis's outer speeds) gives F0, and
+!<   the flux is corrected to high
 !<   order with the even derivatives of the flux, F = F0 - h^2/24 f_xx + 7 h^4/5760 f_xxxx, f_xx h^2 and f_xxxx h^4
 !<   from the six node fluxes around the face (exact coefficients: O(h^4) and O(h^2), so the correction errs by
 !<   O(h^6)). A face state with rho <= 0 or p <= 0 falls back to the first-order states (counted in `nfallback`).
@@ -28,7 +30,7 @@ module seth_vv_euler
 !<   reconstructed as on the splitting path; such fields are counted in `nsonic`. With `roe_fix` off, every field is
 !<   upwinded by the sign of the Roe eigenvalue (Algorithm 2.1, no entropy fix: the negative control).
 !<
-!< Positivity: with `limiter` on, the flux of every face is blended with the first-order Lax-Friedrichs flux,
+!< Positivity: with `limiter` on, the flux of every face is blended with the first-order Lax-Friedrichs flux (RUTH's),
 !< F = theta F_high + (1 - theta) F_LF, theta in [0, 1] as large as keeps rho and p of the two one-sided states
 !< q_i - 2 lambda F and q_{i+1} + 2 lambda F above 1e-13 (lambda = dt/h): the positivity-preserving flux limiter of
 !< Hu, Adams & Shu (2013) for finite-difference WENO, SETH's kernel seth_positivity_euler (theta in closed form). Each stage is then a convex combination of
@@ -57,6 +59,7 @@ module seth_vv_euler
 use seth
 use seth_test_schemes, only : reconstruct, VLO, VHI, SCHEMES, rbf_dx
 use seth_vv_report, only : PATH_SPLIT, PATH_INTERP, PATH_ROE
+use seth_vv_ruth, only : ruth_hllc_davis, ruth_llf, ruth_roe_eigen ! the Riemann solvers and eigensystem (issue #12)
 use selah, only : stepper, box, box_interior, SCHEME_SSP_33, FORM_SHU_OSHER_2R ! the time integrator (SELAH #2)
 implicit none
 private
@@ -120,47 +123,6 @@ contains
    f = [q(2), q(2)*w(2) + w(3), (q(3) + w(3))*w(2)]
    endfunction flux
 
-   pure subroutine eigen(ql, qr, l, r, lam)
-   !< Left and right eigenvectors of the flux Jacobian at the Roe average of ql and qr, and its eigenvalues.
-   real(R_P), intent(in)  :: ql(3), qr(3)
-   real(R_P), intent(out) :: l(3,3), r(3,3), lam(3)
-   real(R_P)              :: wl(3), wr(3), sl, sr, u, hh, c, b1, b2
-   wl = cons2prim(ql) ; wr = cons2prim(qr)
-   sl = sqrt(wl(1)) ; sr = sqrt(wr(1))
-   u = (sl*wl(2) + sr*wr(2))/(sl + sr)
-   hh = (sl*(ql(3) + wl(3))/wl(1) + sr*(qr(3) + wr(3))/wr(1))/(sl + sr)
-   c = sqrt(max((GAMMA - 1._R_P)*(hh - 0.5_R_P*u*u), tiny(1._R_P)))
-   lam = [u - c, u, u + c]
-   r(:,1) = [1._R_P, u - c, hh - u*c]
-   r(:,2) = [1._R_P, u,     0.5_R_P*u*u]
-   r(:,3) = [1._R_P, u + c, hh + u*c]
-   b2 = (GAMMA - 1._R_P)/(c*c) ; b1 = 0.5_R_P*b2*u*u
-   l(1,:) = 0.5_R_P*[b1 + u/c, -(b2*u + 1._R_P/c), b2]
-   l(2,:) = [1._R_P - b1, b2*u, -b2]
-   l(3,:) = 0.5_R_P*[b1 - u/c, -(b2*u - 1._R_P/c), b2]
-   endsubroutine eigen
-
-   pure function hllc(ql, qr) result(f)
-   !< HLLC flux (Toro, Spruce & Speares 1994), Davis-Einfeldt wave speed estimates.
-   real(R_P), intent(in) :: ql(3), qr(3)
-   real(R_P)             :: f(3), wl(3), wr(3), cl, cr, sl, sr, sm, qs(3)
-   wl = cons2prim(ql) ; wr = cons2prim(qr)
-   cl = sqrt(GAMMA*wl(3)/wl(1)) ; cr = sqrt(GAMMA*wr(3)/wr(1))
-   sl = min(wl(2) - cl, wr(2) - cr) ; sr = max(wl(2) + cl, wr(2) + cr)
-   sm = (wr(3) - wl(3) + ql(2)*(sl - wl(2)) - qr(2)*(sr - wr(2)))/(wl(1)*(sl - wl(2)) - wr(1)*(sr - wr(2)))
-   if (sl >= 0._R_P) then
-      f = flux(ql)
-   elseif (sr <= 0._R_P) then
-      f = flux(qr)
-   elseif (sm >= 0._R_P) then
-      qs = wl(1)*(sl - wl(2))/(sl - sm)*[1._R_P, sm, ql(3)/wl(1) + (sm - wl(2))*(sm + wl(3)/(wl(1)*(sl - wl(2))))]
-      f = flux(ql) + sl*(qs - ql)
-   else
-      qs = wr(1)*(sr - wr(2))/(sr - sm)*[1._R_P, sm, qr(3)/wr(1) + (sm - wr(2))*(sm + wr(3)/(wr(1)*(sr - wr(2))))]
-      f = flux(qr) + sr*(qs - qr)
-   endif
-   endfunction hllc
-
    subroutine ghosts(q, n, bc)
    !< Fill the NG ghost cells of each end.
    integer(I4P), intent(in)    :: n, bc
@@ -218,7 +180,7 @@ contains
    alpha = 0._R_P
    if (path == PATH_SPLIT) then
       do i=0, n
-         call eigen(q(:,i), q(:,i+1), l, r, lam)
+         call ruth_roe_eigen(3_I4P, GAMMA, q(:,i), q(:,i+1), l, r, lam)
          alpha = max(alpha, abs(lam))
       enddo
       do i=1, n ! the cell eigenvalues too: the splitting must dominate every |lambda| on the stencils
@@ -263,7 +225,7 @@ contains
    endif
    if (stored_masks .and. path == PATH_SPLIT .and. SCHEMES(id)%wide) then ! pass 1 of the stored-mask variant
       do i=-3, n+3
-         call eigen(q(:,i), q(:,i+1), l, r, lam)
+         call ruth_roe_eigen(3_I4P, GAMMA, q(:,i), q(:,i+1), l, r, lam)
          do m=-2, 3
             w(:,m) = matmul(l, q(:,i+m))
             g(:,m) = matmul(l, fn(:,i+m))
@@ -297,7 +259,7 @@ contains
             cycle
          endif
       endif
-      call eigen(q(:,i), q(:,i+1), l, r, lam)
+      call ruth_roe_eigen(3_I4P, GAMMA, q(:,i), q(:,i+1), l, r, lam)
       do m=VLO, VHI
          w(:,m) = matmul(l, q(:,i+m))
          g(:,m) = matmul(l, fn(:,i+m))
@@ -367,7 +329,7 @@ contains
          if (.not.(pl(1) > 0._R_P .and. pl(3) > 0._R_P .and. pr(1) > 0._R_P .and. pr(3) > 0._R_P)) then
             ql = q(:,i) ; qr = q(:,i+1) ; nfallback = nfallback + 1
          endif
-         fhat(:,i) = hllc(ql, qr)
+         call ruth_hllc_davis(3_I4P, GAMMA, ql, qr, fhat(:,i))
          if (corrections) then
          do m=-2, 3
             fhat(:,i) = fhat(:,i) - (C2(m)/24._R_P - 7._R_P*C4(m)/5760._R_P)*fn(:,i+m)
@@ -398,7 +360,7 @@ contains
 
    subroutine limit(q, n, h, dt, fhat)
    !< The positivity-preserving flux limiter of SETH (seth_positivity_euler, Hu, Adams & Shu 2013) at every face: the
-   !< low-order flux is Lax-Friedrichs with alpha = max(|u| + c) over the domain, lam = 2 dt/h, floors 1e-13.
+   !< low-order flux is RUTH's Lax-Friedrichs with alpha = max(|u| + c) over the domain, lam = 2 dt/h, floors 1e-13.
    integer(I4P), intent(in)    :: n
    real(R_P),    intent(in)    :: q(3,1-NG:n+NG), h, dt
    real(R_P),    intent(inout) :: fhat(3,0:n)
@@ -411,7 +373,7 @@ contains
       a = max(a, abs(w(2)) + sqrt(max(GAMMA*w(3)/w(1), 0._R_P)))
    enddo
    do i=0, n
-      flf = 0.5_R_P*(flux(q(:,i)) + flux(q(:,i+1))) - 0.5_R_P*a*(q(:,i+1) - q(:,i))
+      call ruth_llf(3_I4P, GAMMA, q(:,i), q(:,i+1), a, flf)
       call seth_positivity_euler(3_I4P, GAMMA, lam, SETH_POSITIVITY_EPS, SETH_POSITIVITY_EPS, q(:,i), q(:,i+1), &
                                  fhat(:,i), flf, f, theta)
       if (theta < 1._R_P) then
