@@ -30,8 +30,10 @@ module seth_positivity
 !<
 !< theta in closed form: the density of a one-sided state is linear in theta, the bound is a ratio; for the pressure,
 !< rho p/(gamma - 1) = rho E - |m|^2/2 is quadratic in theta, and since the admissible set is convex the admissible
-!< thetas form an interval [0, theta*]: theta* is the root of rho E - |m|^2/2 - eps_p rho/(gamma - 1) in
-!< (0, theta_rho] when that quadratic is negative at theta_rho (HAS solve the same quadratic). A rounding guard
+!< thetas form an interval [0, theta*]: theta* is the smallest root of rho E - |m|^2/2 - eps_p rho/(gamma - 1) in
+!< (0, theta_rho], theta_rho when it has none (HAS solve the same quadratic). The roots decide, not the sign of the
+!< quadratic at theta_rho: there rho = eps_rho, the quadratic is a difference of numbers near zero, and rounding can
+!< make it non-negative while it dips below zero inside the interval (issue #12). A rounding guard
 !< re-checks the one-sided states of the flux actually returned and, if one is a few ulp below its floor, lowers theta
 !< by relative steps from 1e-15 (doubling). Every routine is pure, `acc routine seq` and `omp declare target`.
 !<
@@ -153,16 +155,19 @@ contains
    qa = d(1)*d(nv) - 0.5_R_P*dd
    qb = s0(1)*d(nv) + s0(nv)*d(1) - sd - kappa*d(1)
    qc = s0(1)*s0(nv) - 0.5_R_P*ss - kappa*s0(1)
-   if (qa*t*t + qb*t + qc >= 0._R_P) return ! admissible up to the density bound (the set is convex)
-   ! a sign change in (0, t): the smallest positive root
+   ! the smallest root of G in [0, t], if any. Not decided by the sign of G(t): at a density bound t < 1 the state has
+   ! rho = eps_rho, G(t) = eps_rho (E - kappa) - |m|^2/2 is a difference of numbers near zero and its sign is rounding's,
+   ! while G can dip below zero well inside (0, t) (issue #12: R4P, theta = 0 returned where 0.25 is admissible)
    if (abs(qa) <= epsilon(1._R_P)*(abs(qb) + abs(qc))) then
-      t = min(t, -qc/qb)
+      if (qb < 0._R_P) t = min(t, -qc/qb) ! linear: a root ahead only if G decreases
    else
-      disc = max(qb*qb - 4._R_P*qa*qc, 0._R_P)
-      r1 = -0.5_R_P*(qb + sign(sqrt(disc), qb)) ! stable: no cancellation
-      r2 = qc/r1                                 ! the two roots: r1/qa and qc/r1
-      r1 = r1/qa
-      t = min(t, smallest_in(r1, r2, t))
+      disc = qb*qb - 4._R_P*qa*qc
+      if (disc > 0._R_P .or. qa*t*t + qb*t + qc < 0._R_P) then ! two roots (a sign change forces them: rounding)
+         r1 = -0.5_R_P*(qb + sign(sqrt(max(disc, 0._R_P)), qb)) ! stable: no cancellation
+         r2 = qc/r1                                              ! the two roots: r1/qa and qc/r1
+         r1 = r1/qa
+         t = smallest_in(r1, r2, t)
+      endif
    endif
    t = max(t, 0._R_P)
    endfunction segment_bound

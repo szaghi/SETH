@@ -66,18 +66,19 @@
    qa = d(1)*d(NVL) - 0.5_R8P*dd
    qb = s0(1)*d(NVL) + s0(NVL)*d(1) - sd - kappa*d(1)
    qc = s0(1)*s0(NVL) - 0.5_R8P*ss - kappa*s0(1)
-   if (qa*t*t + qb*t + qc >= 0._R8P) return
    if (abs(qa) <= epsilon(1._R8P)*(abs(qb) + abs(qc))) then
-      t = min(t, -qc/qb)
+      if (qb < 0._R8P) t = min(t, -qc/qb)
    else
-      disc = max(qb*qb - 4._R8P*qa*qc, 0._R8P)
-      r1 = -0.5_R8P*(qb + sign(sqrt(disc), qb))
-      r2 = qc/r1
-      r1 = r1/qa
-      disc = t
-      if (r1 >= 0._R8P .and. r1 <= disc) disc = r1
-      if (r2 >= 0._R8P .and. r2 <= disc) disc = r2
-      t = min(t, disc)
+      disc = qb*qb - 4._R8P*qa*qc
+      if (disc > 0._R8P .or. qa*t*t + qb*t + qc < 0._R8P) then
+         r1 = -0.5_R8P*(qb + sign(sqrt(max(disc, 0._R8P)), qb))
+         r2 = qc/r1
+         r1 = r1/qa
+         disc = t
+         if (r1 >= 0._R8P .and. r1 <= disc) disc = r1
+         if (r2 >= 0._R8P .and. r2 <= disc) disc = r2
+         t = disc
+      endif
    endif
    t = max(t, 0._R8P)
    endfunction segment_bound

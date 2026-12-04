@@ -1,7 +1,7 @@
 !< SETH benchmark: the positivity limiter as first written (commit ea4959b), with automatic arrays.
 module seth_bench_positivity_auto
 !< SETH benchmark: the positivity limiter as first written (commit ea4959b), with automatic local arrays (a0(nv), ..)
-!< and array expressions over nv. Kept verbatim (names apart) as the reference of the measurement that led to its
+!< and array expressions over nv. Kept verbatim (names and the root fix of issue #12 apart) as the reference of the measurement that led to its
 !< rewrite: on the device every call allocates them from the device heap (notes/gpu-kernel-audit.md).
 use penf, only : I4P, R8P
 implicit none
@@ -69,16 +69,18 @@ contains
    qa = d(1)*d(nv) - 0.5_R8P*dot_product(d(2:nv-1), d(2:nv-1))
    qb = s0(1)*d(nv) + s0(nv)*d(1) - dot_product(s0(2:nv-1), d(2:nv-1)) - kappa*d(1)
    qc = s0(1)*s0(nv) - 0.5_R8P*dot_product(s0(2:nv-1), s0(2:nv-1)) - kappa*s0(1)
-   if (qa*t*t + qb*t + qc >= 0._R8P) return ! admissible up to the density bound (the set is convex)
-   ! a sign change in (0, t): the smallest positive root
+   ! the smallest root of G in [0, t]: the root fix of issue #12, the one change to the verbatim copy (the sign of G(t)
+   ! at a density bound is rounding's)
    if (abs(qa) <= epsilon(1._R8P)*(abs(qb) + abs(qc))) then
-      t = min(t, -qc/qb)
+      if (qb < 0._R8P) t = min(t, -qc/qb)
    else
-      disc = max(qb*qb - 4._R8P*qa*qc, 0._R8P)
-      r1 = -0.5_R8P*(qb + sign(sqrt(disc), qb)) ! stable: no cancellation
-      r2 = qc/r1                                 ! the two roots: r1/qa and qc/r1
-      r1 = r1/qa
-      t = min(t, smallest_in(r1, r2, t))
+      disc = qb*qb - 4._R8P*qa*qc
+      if (disc > 0._R8P .or. qa*t*t + qb*t + qc < 0._R8P) then
+         r1 = -0.5_R8P*(qb + sign(sqrt(max(disc, 0._R8P)), qb)) ! stable: no cancellation
+         r2 = qc/r1                                              ! the two roots: r1/qa and qc/r1
+         r1 = r1/qa
+         t = smallest_in(r1, r2, t)
+      endif
    endif
    t = max(t, 0._R8P)
    endfunction segment_bound
