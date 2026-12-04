@@ -196,12 +196,11 @@ real(R_P), parameter :: TOL_GOLDEN_WR       = 4.1e-2_R_P !< Measured: the golden
                                                          !< and the mirror order as the default (#8 2.4) 3.89e-2
                                                          !< (tests-nvf-r4 and tests-nvf-oac-r4), + 5 %.
 real(R_P), parameter :: TOL_BOUNDS          = 6.e-4_R_P !< Round-off: 1e-12 in ulps.
-real(R_P), parameter :: TOL_THETA           = 1.35e-3_R_P !< Measured: theta below the bisected maximum by up to 1.28e-3
-                                                         !< (nvfortran, nv = 3; gfortran 3.99e-4; data from 1e-5:
-                                                         !< POS_RANGE_EXP): theta solves a
-                                                         !< quadratic pressure condition whose
-                                                         !< root R4P's rounding moves where it is nearly tangent (an
-                                                         !< optimality gap, not a positivity one): + 5 %.
+real(R_P), parameter :: TOL_THETA           = 1.e-4_R_P !< theta below the largest factor admissible beyond round-off
+                                                       !< (seth_test_positivity, check 3): the limiter's rounding guard
+                                                       !< backs off by 5e-7 x 2^k. Measured 3.1e-6 (ifx), 1.9e-6
+                                                       !< (gfortran), 7.8e-7 (nvfortran), 21 seeds, with the root fix of
+                                                       !< #12; the defect that fix removed gave 1.5e-3 to 0.25.
 real(R_P), parameter :: TOL_PROPERTIES      = 6.e-3_R_P !< Round-off: 1e-11 in ulps.
 real(R_P), parameter :: TOL_X               = 1.e-6_R_P !< Coordinates of order 1, computed in one or two operations: a
                                                         !< few ulps of 1 (1e-12 in ulps, 5e-4, would exceed a cell of 2/N
