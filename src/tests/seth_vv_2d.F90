@@ -21,8 +21,9 @@ program seth_vv_2d
 !< papers' 2-D runs also use a symmetry-preserving technique (Fleischmann, Adami & Adams 2019) that this harness does
 !< not: its symmetry rests on the identical x and y passes.
 use seth
-use seth_vv_euler, only : NG
+use seth_vv_euler, only : GAMMA, NG
 use seth_vv_euler2d
+use seth_vv_ruth, only : ruth_roe_eigen
 use seth_vv_report, only : vv_report, vv_open
 use seth_test_schemes, only : SCHEMES, NALL
 use seth_test_parameters, only : NP_TOL
@@ -35,8 +36,9 @@ integer(I4P)             :: k, ns, n, us
 real(R_P)                :: l(4,4), r(4,4), lam(4), e
 passed = .true.
 rep = vv_report()
-! the eigenvectors
-call eigen2(prim2cons2([1.3_R_P, 0.4_R_P, -0.7_R_P, 0.9_R_P]), prim2cons2([0.8_R_P, -0.2_R_P, 0.3_R_P, 1.4_R_P]), l, r, lam)
+! the eigenvectors: RUTH's 5x5 restricted to the harness's 4 components (seth_vv_ruth), still an inverse pair
+call ruth_roe_eigen(4_I4P, GAMMA, prim2cons2([1.3_R_P, 0.4_R_P, -0.7_R_P, 0.9_R_P]), &
+                    prim2cons2([0.8_R_P, -0.2_R_P, 0.3_R_P, 1.4_R_P]), l, r, lam)
 e = maxval(abs(matmul(l, r) - reshape([1._R_P, 0._R_P, 0._R_P, 0._R_P, 0._R_P, 1._R_P, 0._R_P, 0._R_P, &
                                        0._R_P, 0._R_P, 1._R_P, 0._R_P, 0._R_P, 0._R_P, 0._R_P, 1._R_P], [4, 4])))
 print '(A,ES10.3)', 'eigenvectors: max |L R - I| = ', e

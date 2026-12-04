@@ -16,11 +16,11 @@ configuration 3 (their Eq. 47). The double Mach reflection, Rayleigh–Taylor, 3
 
 | Item | Choice | Code |
 |---|---|---|
-| Harness | 2-D Euler, $q = (\rho, \rho u, \rho v, E)$, $\gamma = 1.4$, 6 ghost cells; the residual is the sum of the 1-D characteristic splitting of the 1-D harness along $x$ and the same code on the data with the momenta swapped along $y$; SSP-RK3 at CFL 0.4; the registry's `reconstruct`, so every scheme of the [ablation](./ablation) runs (the RBF kernels with $s = 3\,\Delta x$) | [`seth_vv_euler2d.F90`](https://github.com/szaghi/SETH/blob/main/src/tests/seth_vv_euler2d.F90) |
+| Harness | 2-D Euler, $q = (\rho, \rho u, \rho v, E)$, $\gamma = 1.4$, 6 ghost cells; the residual is the sum of the 1-D characteristic splitting of the 1-D harness along $x$ and the same code on the data with the momenta swapped along $y$; the Roe-averaged eigenvectors are [RUTH](https://github.com/szaghi/RUTH)'s 5×5 in direction 1 restricted to the four components ([`seth_vv_ruth.F90`](https://github.com/szaghi/SETH/blob/main/src/tests/seth_vv_ruth.F90), issue #12), the same call on both passes, so the diagonal symmetry still rests on identical code; SSP-RK3 at CFL 0.4; the registry's `reconstruct`, so every scheme of the [ablation](./ablation) runs (the RBF kernels with $s = 3\,\Delta x$) | [`seth_vv_euler2d.F90`](https://github.com/szaghi/SETH/blob/main/src/tests/seth_vv_euler2d.F90) |
 | Contact | $\rho = 1.5$ on the band $0.25 \le \operatorname{frac}(x + y) < 0.75$, 1 elsewhere, $u = v = p = 1$, periodic, one period | [`seth_vv_2d.F90`](https://github.com/szaghi/SETH/blob/main/src/tests/seth_vv_2d.F90) |
 | Kelvin–Helmholtz | $(2, -0.5, 0.01\sin 2\pi x, 2.5)$ for $0.25 \le y \le 0.75$, $(1, 0.5, 0.01\sin 2\pi x, 2.5)$ elsewhere, periodic, $t = 0.5$ | |
 | Configuration 3 | the four states of Liang & Fu's Eq. 47, transmissive, $t = 0.3$ | |
-| Asserted | $LR = I$ for the harness's eigenvectors; positivity; conservation to $10^{-13}$ on the periodic cases; symmetry about the diagonal on the contact (configuration 3's reported) | |
+| Asserted | $LR = I$ to 64 ulps for the harness's (restricted) eigenvectors; positivity; conservation to $10^{-13}$ on the periodic cases; symmetry about the diagonal on the contact (configuration 3's reported) | |
 | Suite / report | the suite: $N = 48$, TENO5, TENO5-DR, RBF+DR (KH to $t = 0.1$); report mode, on request: $N = 400$, the seven schemes, the density fields | |
 
 ## Program

@@ -5,6 +5,7 @@ module seth_vv_euler2d
 !< Test code, fenced by owner decision D8: a uniform Cartesian grid, no AMR, no MPI, no curvilinear grid, no viscous
 !< terms. Conservative variables q = (rho, rho u, rho v, E), gamma = 1.4, NG = 6 ghost cells. The residual is the sum
 !< of two line residuals: along x, the scheme of seth_vv_euler's PATH_SPLIT (Roe-averaged eigenvectors of the x flux,
+!< RUTH's through seth_vv_ruth, always in direction 1 (issue #12, step 1.6),
 !< characteristic variables, global Lax-Friedrichs splitting per field, alpha = 1.1 max |lambda| over the domain,
 !< the registry's reconstruct on -5:6); along y, the same code on the data with the two momenta swapped. The registry's
 !< rbf_dx is set to h (the RBF kernels' s = alpha dx). SSP-RK3. Periodic or transmissive ends. With the x and y passes
@@ -12,11 +13,12 @@ module seth_vv_euler2d
 !< either order, and a + b = b + a in floating point).
 use penf, only : I4P, R_P
 use seth_vv_euler, only : GAMMA, NG
+use seth_vv_ruth, only : ruth_roe_eigen ! the Roe average and eigenvectors (issue #12)
 use seth_test_schemes, only : reconstruct, VLO, VHI, rbf_dx
 use selah, only : stepper, box, box_interior, SCHEME_SSP_33, FORM_SHU_OSHER_2R ! the time integrator (SELAH #2)
 implicit none
 private
-public :: BC2_PERIODIC, BC2_TRANSMISSIVE, prim2cons2, cons2prim2, euler2_step, euler2_dt, eigen2, positive2
+public :: BC2_PERIODIC, BC2_TRANSMISSIVE, prim2cons2, cons2prim2, euler2_step, euler2_dt, positive2
 
 integer(I4P), parameter :: BC2_PERIODIC = 1, BC2_TRANSMISSIVE = 2
 
@@ -44,31 +46,6 @@ contains
    f = [q(2), q(2)*w(2) + w(4), q(3)*w(2), (q(4) + w(4))*w(2)]
    endfunction flux_x
 
-   pure subroutine eigen2(ql, qr, l, r, lam)
-   !< Roe-averaged left and right eigenvectors of the x flux (rows of l, columns of r) and its eigenvalues
-   !< u - c, u, u, u + c.
-   real(R_P), intent(in)  :: ql(4), qr(4)
-   real(R_P), intent(out) :: l(4,4), r(4,4), lam(4)
-   real(R_P)              :: wl(4), wr(4), sl, sr, u, v, hh, c, b1, b2, q2
-   wl = cons2prim2(ql) ; wr = cons2prim2(qr)
-   sl = sqrt(wl(1)) ; sr = sqrt(wr(1))
-   u = (sl*wl(2) + sr*wr(2))/(sl + sr)
-   v = (sl*wl(3) + sr*wr(3))/(sl + sr)
-   hh = (sl*(ql(4) + wl(4))/wl(1) + sr*(qr(4) + wr(4))/wr(1))/(sl + sr)
-   q2 = 0.5_R_P*(u*u + v*v)
-   c = sqrt((GAMMA - 1._R_P)*(hh - q2))
-   lam = [u - c, u, u, u + c]
-   r(:,1) = [1._R_P, u - c, v, hh - u*c]
-   r(:,2) = [1._R_P, u, v, q2]
-   r(:,3) = [0._R_P, 0._R_P, 1._R_P, v]
-   r(:,4) = [1._R_P, u + c, v, hh + u*c]
-   b1 = (GAMMA - 1._R_P)/(c*c) ; b2 = b1*q2
-   l(1,:) = 0.5_R_P*[b2 + u/c, -b1*u - 1._R_P/c, -b1*v, b1]
-   l(2,:) = [1._R_P - b2, b1*u, b1*v, -b1]
-   l(3,:) = [-v, 0._R_P, 1._R_P, 0._R_P]
-   l(4,:) = 0.5_R_P*[b2 - u/c, -b1*u + 1._R_P/c, -b1*v, b1]
-   endsubroutine eigen2
-
    subroutine line_residual(id, ql, n, h, alpha, res)
    !< -(F_{i+1/2} - F_{i-1/2})/h along one line of the x direction (cells 1..n, ghosts already filled).
    integer(I4P), intent(in)  :: id, n
@@ -81,7 +58,7 @@ contains
       fn(:,i) = flux_x(ql(:,i))
    enddo
    do i=0, n
-      call eigen2(ql(:,i), ql(:,i+1), l, r, lam)
+      call ruth_roe_eigen(4_I4P, GAMMA, ql(:,i), ql(:,i+1), l, r, lam)
       do m=VLO, VHI
          w(:,m) = matmul(l, ql(:,i+m))
          g(:,m) = matmul(l, fn(:,i+m))
