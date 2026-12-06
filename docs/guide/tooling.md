@@ -52,6 +52,7 @@ The build modes of `fobos` and the scripts of the repository, each with what it 
 | `scripts/compute-coverage.sh` | the coverage percentage of a coverage build |
 | `scripts/install.sh` | downloads and/or builds the project from GitHub |
 | `scripts/release.sh` | bumps the version, updates the changelog, commits and tags |
+| `scripts/og_card.py` | draws `docs/public/og.png`, the site's Open Graph card (the preview social sites show for a link, and the GitHub social preview), from the hero, the description and the theme accent (`--check`: the file on disk is up to date) |
 | `scripts/ci/matrix.sh` | the project's pipeline on one toolchain, for the CI matrix |
 | `docs/scripts/make_doc_figures.py` | draws the verification figures and writes the result tables from the report data |
 | `docs/scripts/make_doc_animations.py` | renders the verification animations |
