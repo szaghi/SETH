@@ -78,7 +78,7 @@ const tested = facts.compilers.filter((c) => c.tested)
 
 .matrix { display: flex; flex-direction: column; gap: 18px; justify-content: center; }
 .count { display: flex; flex-direction: column; gap: 2px; }
-.num { font-family: var(--seth-font-display); font-weight: 800; font-size: 56px; line-height: 1; color: var(--vp-c-brand-2); }
+.num { font-family: var(--seth-font-display); font-weight: var(--sumi-font-display-weight); font-size: 56px; line-height: 1; color: var(--vp-c-brand-2); }
 .cap { font-size: 14px; color: var(--vp-c-text-2); }
 .times { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; }
 .times li { margin: 0; }

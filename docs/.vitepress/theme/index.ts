@@ -4,11 +4,12 @@
 // harness (both copied from ADAM's docs/.vitepress/theme/index.ts): in the dark theme a page figure <img src=".../x.png"> shows x-dark.png, the silver-ink twin
 // drawn by docs/scripts/figure_theme.py, when it exists (dark-figures.data.ts), and stays a washi card otherwise
 // (custom.css). The verification catalog, cards and casts are styled in custom.css.
-import DefaultTheme from 'vitepress/theme'
+import DefaultTheme from 'vitepress/theme-without-fonts'
 import { h, nextTick, watch, type App } from 'vue'
 import { onContentUpdated, useData, useRoute, withBase } from 'vitepress'
 import { pageRedirects } from './redirects'
 import { data as darkFigures } from './dark-figures.data'
+import './fonts.css'
 import './custom.css'
 import SethFace from './infographics/SethFace.vue'
 import SethFamily from './infographics/SethFamily.vue'
