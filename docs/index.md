@@ -3,12 +3,12 @@ layout: home
 
 hero:
   name: SETH
-  text: Smoothness-weighted ENO, TENO and Hybrids
-  tagline: High-order non-oscillatory reconstruction and interpolation for HPC, in modern Fortran. WENO and TENO kernels, one pure function each, on every CPU and GPU.
+  text: WENO and TENO kernels, one pure function each, on every CPU and GPU
+  tagline: "Smoothness-weighted ENO, TENO and Hybrids: High-order non-oscillatory reconstruction and interpolation for HPC, in modern Fortran: one pure, device-callable kernel per scheme, coefficients as compile-time constants, no dynamic dispatch where the cells are swept."
   image:
     light: /logo.svg
     dark: /logo-dark.svg
-    alt: SETH, the Riemann fan opened like a folding fan on a crackle-glazed tile
+    alt: SETH (Smoothness-weighted ENO, TENO and Hybrids), the Riemann fan opened like a folding fan on a crackle-glazed tile
   actions:
     - theme: brand
       text: Quick start
@@ -17,8 +17,14 @@ hero:
       text: Tutorial
       link: /tutorial/
     - theme: alt
+      text: Cookbook
+      link: /cookbook/
+    - theme: alt
       text: Reference
       link: /reference/
+    - theme: alt
+      text: API
+      link: /api/
     - theme: alt
       text: Verification
       link: /verification/
@@ -33,7 +39,7 @@ features:
       width: 44
       height: 44
     title: Every scheme, one kernel each
-    details: WENO-JS 1/3/5/7/9, WENO-Z 3/5/7/9, TENO5, TENO5-opt, TENO5-AZ, TENO5-A, TENO6, TENO6-opt, NENO6, TENO8 and TENO8-A, for reconstruction from cell averages and interpolation from point values; the centred WENO4/6/8-C; the WENO-6 interpolation at an off-node point (ADAM's AMR seam transfer); the non-polynomial TENO (DR and THINC overrides, stencil targeting, Gaussian RBF); and the pieces of a hybrid (linear schemes, sensors, central fluxes).
+    details: WENO-JS 1/3/5/7/9, WENO-Z 3/5/7/9, TENO5, TENO5-opt, TENO5-AZ, TENO5-A, TENO6, TENO6-opt, NENO6, TENO8 and TENO8-A, for reconstruction from cell averages and interpolation from point values; the centred WENO4/6/8-C; the WENO-6 interpolation at an off-node point (the fill and restriction of a 2:1 AMR seam); the non-polynomial TENO (DR and THINC overrides, stencil targeting, Gaussian RBF); and the pieces of a hybrid (linear schemes, sensors, central fluxes).
     link: /reference/
     linkText: Feature map
   - icon:
@@ -92,14 +98,14 @@ const authors = [
     avatar: 'https://github.com/szaghi.png',
     name: 'Stefano Zaghi',
     title: 'Chief Yak Shaver & Serial Library Resurrector',
-    desc: 'Wrote WenOOF, watched it die of run-time polymorphism in the inner loops, and named its successor after the son Adam had once Abel was gone.',
+    desc: 'Decreed one pure kernel per scheme, then had to write every one of them.',
     links: [{ icon: 'github', link: 'https://github.com/szaghi' }],
   },
   {
     avatar: 'https://github.com/giacrossi.png',
     name: 'Giacomo Rossi',
     title: 'High Priest of the GPU & Exorcist of Data Races',
-    desc: 'Co-author of the GPU WENO machinery SETH grew from.',
+    desc: 'Co-author of the GPU WENO machinery: every !$acc routine seq in here answers to him.',
     links: [{ icon: 'github', link: 'https://github.com/giacrossi' }],
   },
   {
@@ -130,9 +136,14 @@ Pick a scheme: the stencil it reads, its name and its call follow.</p>
 
 ```bash [Build and test]
 git clone https://github.com/szaghi/SETH && cd SETH
-fobis fetch                                                   # PENF, FUNDAL, SELAH, RUTH
+fobis fetch                                                   # PENF; FUNDAL, SELAH and RUTH for the tests
 fobis build --mode static-gnu                                 # lib/gnu/static/libseth.a
 fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the 43 test programs
+```
+
+```bash [One-line install]
+# the latest release's installer: clones main, fetches the dependencies, builds static-gnu
+curl -fsSL https://github.com/szaghi/SETH/releases/latest/download/install.sh | bash -s -- --repo szaghi/SETH --download git --build fobis
 ```
 
 ```ini [FoBiS dependency]
@@ -162,7 +173,10 @@ call seth_teno5(vp, vm, SETH_TENO_EPS, SETH_TENO5_CT, rp, rm)  ! TENO5
 ```
 
 <p class="seth-lead">The <a href="./tutorial/">tutorial</a> goes from this face to the Euler equations on a GPU;
-the <a href="./reference/">reference</a> lists every kernel, its arguments and its constants.</p>
+the <a href="./cookbook/">cookbook</a> has short recipes for specific tasks (choose a scheme, flag the shocks, time a
+kernel on a GPU); the <a href="./reference/">reference</a> lists every kernel, its arguments and its constants; the
+<a href="./guide/installation">installation page</a> has the installer's options, the build modes and the
+compilers.</p>
 
 ## Gallery
 
@@ -193,7 +207,7 @@ the <a href="./reference/">reference</a> lists every kernel, its arguments and i
 
 [![Approximate dispersion relation](/verification/adr.png)<strong>Dispersion relation</strong><span>the modified wavenumber of every nonlinear scheme</span>](/verification/spectral/adr)
 
-[![ns per face of SETH's kernels and ADAM's, on the RTX 4070 and on one CPU core with gfortran and nvfortran](/guide/perf-kernels.png)<strong>Kernel cost</strong><span>nanoseconds per face, on the GPU and on one CPU core</span>](/guide/performance)
+[![ns per face of SETH's kernels and of the reference kernels, on the RTX 4070 and on one CPU core with gfortran and nvfortran](/guide/perf-kernels.png)<strong>Kernel cost</strong><span>nanoseconds per face, on the GPU and on one CPU core</span>](/guide/performance)
 
 </div>
 

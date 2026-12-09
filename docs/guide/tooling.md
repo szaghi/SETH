@@ -39,6 +39,7 @@ The build modes of `fobos` and the scripts of the repository, each with what it 
 | `scripts/run_vv.sh` | runs the verification cases in report mode and regenerates the documentation's data, tables, figures and animations |
 | `scripts/docs_examples.sh` | builds and runs the documentation's example programs, regenerating the code and output the pages include, and the data the tutorial and cookbook figures are drawn from: a program declares each file it writes with a `!data FILE` line, kept as `docs/examples/data/<program>/FILE` (plain text columns, a few significant digits; a declared file no run wrote fails the script) |
 | `scripts/check_docs.py` | checks that the documentation covers the code and names nothing the code does not have |
+| `scripts/check_landing.py` | checks the two landing pages, `README.md` and `docs/index.md`, against the common elements of the family's landing pages (the same file in every project): their order, the README hero equal to the docs features, the links to the site, no history of the project |
 | `scripts/check_papers.py` | checks SETH's tables and constants against the papers they come from, in exact arithmetic |
 | `scripts/check_literals.py` | finds the kind-sensitive real literals outside `seth_kind_parameters` |
 | `scripts/gen_weno_js_tables.py` | generates `seth_weno_js_tables` from ADAM's WENO initialisers (an ADAM commit before ba37c4cb, which deleted them) |
