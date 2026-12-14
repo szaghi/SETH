@@ -6,8 +6,8 @@
 # `use seth` does: seth.F90 references seth_descaling and seth_weno_js twice, once without ONLY and once with an ONLY
 # list that names each kernel plainly and renamed (the deprecated `_sym` aliases), and LFortran then exports only the
 # renames, though F2023 14.2.2 keeps "the identifier of the entity ... if that identifier appears as an only-use-name"
-# (a new LFortran issue, drafted). CI reports the build failure.
+# (lfortran/lfortran#20750). CI reports the build failure.
 #
-# Measured behind it, in a scratch copy with those two bare USE statements narrowed to ONLY lists: the first 29 of the 43
-# tests pass (gfortran: 43/43); the 2D verification programs were still running, unoptimized (LFortran ignores -O), so
-# this list is empty.
+# Measured behind it, in a scratch copy with those two bare USE statements narrowed to ONLY lists: the first 34 of the 43
+# tests pass, none fails (gfortran: 43/43); the run was stopped in the 2D verification programs, slow unoptimized
+# (LFortran ignores -O), so this list is empty.
