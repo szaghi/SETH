@@ -9,10 +9,11 @@ year       = 2026
 authors    = Stefano Zaghi
 
 # fobis scaffold: the CI runs in the fortran-toolchains images; the matrix builds tests-$TOOLCHAIN_FAMILY
-# (gnu, nvf, intel) on every Linux vendor and runs scripts/run_tests.sh
+# (gnu, nvf, intel, lfortran) on every Linux vendor and runs scripts/run_tests.sh; linux-lfortran: LFortran, mode
+# tests-lfortran (the LFortran CI of the ecosystem, ~/fortran/lfortran-ci.md)
 [scaffold]
 toolchain = linux-gnu
-matrix    = linux-gnu linux-nvhpc linux-oneapi
+matrix    = linux-gnu linux-nvhpc linux-oneapi linux-lfortran
 fpm       = true
 docs_examples = docs/examples
 
@@ -43,6 +44,7 @@ modes = static-gnu shared-gnu static-selah-gnu static-ruth-gnu static-selah-nvf 
         tests-gnu tests-gnu-debug tests-gnu-coverage
         tests-nvf tests-nvf-debug tests-nvf-oac tests-nvf-oac-lto tests-nvf-omp
         tests-intel tests-intel-debug
+        tests-lfortran
         tests-amd tests-amd-omp
         bench-nvf-oac bench-nvf bench-gnu
         bench-arrays-nvf-oac bench-arrays-nvf bench-arrays-gnu
@@ -251,6 +253,10 @@ template  = template-tests template-intel-release template-intel
 help      = Tests, ifx, all checks on
 template  = template-tests template-intel template-debug
 
+[tests-lfortran]
+help      = Tests, LFortran, optimised (fortran-toolchains matrix: family lfortran)
+template  = template-tests template-lfortran template-release
+
 # amdflang (ROCm), issue #7 E1: never compiled by the maintainers (no amdflang on their machines). tests-amd is the
 # host build, the compiler check before the offload one. tests-amd-omp offloads the OpenMP twins of the device tests'
 # loops (seth_test_device, seth_test_central) to the AMD GPU $GPU_ARCH; SELAH's and FUNDAL's sources are built with
@@ -436,6 +442,14 @@ template = template-base
 compiler = amd
 cflags   = -c -O3
 lflags   = -Wl,-z,execstack
+
+# LFortran does not preprocess .F90 by itself: --cpp is mandatory; it reallocates an allocatable array on assignment
+# only with --realloc-lhs-arrays, and accepts an array element as the actual argument of an explicit-shape dummy (the
+# sequence association of F2023 15.5.2.12, RUTH's eigenvector calls) only with --legacy-array-sections
+[template-lfortran]
+template = template-base
+compiler = lfortran
+cflags   = -c --cpp --realloc-lhs-arrays --legacy-array-sections
 
 [template-release]
 build_profile = release
