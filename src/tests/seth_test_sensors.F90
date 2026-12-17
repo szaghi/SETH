@@ -22,6 +22,10 @@ program seth_test_sensors
 !<    SETH_SENSOR_TENO_EPS_1D bitwise on random stencils (magnitudes 1e-6..1e6, rmu = 1 and 1/max(|v|, 1)); eps acts as Fu's
 !<    floor (Fu 2019: 1e-4 in one dimension, 1e-3 in several): a step of 0.01 at every position is flagged with 1e-4 and
 !<    not with 1e-3 (s = 1 everywhere), a step of 0.05 with both (rmu = 1).
+!< 7. The five-sample form (seth_sensor_teno_5, for data along a line: szaghi/adam#178): unit sines sampled five at a
+!<    time, smooth for every k below 1.00 (measured: 1.03; the six-value form 0.64); a unit step between any two of
+!<    the five flagged (s < 1); constant and linear data smooth (s = 1); s in [0, 1]; the decisions unchanged when
+!<    random samples are scaled by 1e-6 .. 1e6 with rmu = 1 / max |v| (the scale-free use).
 !< Report mode: sensors-cp.dat and sensors-scaling.dat too.
 use seth
 use seth_test_parameters, only : SENSOR_SCALES, TOL_X
@@ -127,6 +131,8 @@ call critical_points()
 call scaling()
 ! 6. the TENO detector's regulariser
 call teno_eps()
+! 7. the five-sample form
+call teno_5()
 if (.not.passed) error stop 'sensor test failed'
 print '(A)', 'seth_test_sensors: ok'
 
@@ -167,6 +173,56 @@ contains
       endif
    enddo
    endsubroutine teno_eps
+
+   subroutine teno_5()
+   !< Section 7: seth_sensor_teno_5 on unit sines, steps, constant and linear data, and scaled random samples.
+   real(R_P)    :: w(0:4), s5, sa, kk, kmax, mag, a
+   integer(I4P) :: ik, jj, mm, it, ia
+   logical      :: smooth, same
+   kmax = 0._R_P
+   do ik=1, 300
+      kk = 0.01_R_P*ik ; smooth = .true.
+      do jj=0, 186
+         do mm=0, 4
+            w(mm) = sin(kk*(jj + mm))
+         enddo
+         call seth_sensor_teno_5(w, 1._R_P, SETH_SENSOR_TENO_CT, SETH_SENSOR_TENO_EPS_1D, s5)
+         if (s5 < 0._R_P .or. s5 > 1._R_P) then ; print '(A)', '   teno_5: s outside [0, 1]' ; passed = .false. ; endif
+         if (s5 < 1._R_P) smooth = .false.
+      enddo
+      if (.not.smooth) exit
+      kmax = kk
+   enddo
+   print '(A,F6.2)', '   teno_5: unit sines smooth below k = ', kmax
+   if (kmax < 1._R_P) then ; print '(A)', '   teno_5: a resolved sine flagged below k = 1' ; passed = .false. ; endif
+   do jj=1, 4
+      do mm=0, 4
+         w(mm) = merge(1._R_P, 0._R_P, mm >= jj)
+      enddo
+      call seth_sensor_teno_5(w, 1._R_P, SETH_SENSOR_TENO_CT, SETH_SENSOR_TENO_EPS_1D, s5)
+      if (.not.(s5 < 1._R_P)) then ; print '(A,I2)', '   teno_5: a unit step not flagged at ', jj ; passed = .false. ; endif
+   enddo
+   w = 3._R_P
+   call seth_sensor_teno_5(w, 1._R_P, SETH_SENSOR_TENO_CT, SETH_SENSOR_TENO_EPS_1D, s5)
+   if (s5 /= 1._R_P) then ; print '(A)', '   teno_5: constant data flagged' ; passed = .false. ; endif
+   do mm=0, 4
+      w(mm) = 0.1_R_P*mm - 0.2_R_P
+   enddo
+   call seth_sensor_teno_5(w, 1._R_P, SETH_SENSOR_TENO_CT, SETH_SENSOR_TENO_EPS_1D, s5)
+   if (s5 /= 1._R_P) then ; print '(A)', '   teno_5: linear data flagged' ; passed = .false. ; endif
+   same = .true.
+   do it=1, 500
+      call random_number(w) ; w = w - 0.5_R_P
+      call seth_sensor_teno_5(w, 1._R_P/maxval(abs(w)), SETH_SENSOR_TENO_CT, SETH_SENSOR_TENO_EPS_1D, sa)
+      do ia=1, 4
+         a = 10._R_P**(-6 + 4*(ia - 1))
+         mag = maxval(abs(a*w))
+         call seth_sensor_teno_5(a*w, 1._R_P/mag, SETH_SENSOR_TENO_CT, SETH_SENSOR_TENO_EPS_1D, s5)
+         same = same .and. ((s5 < 1._R_P) .eqv. (sa < 1._R_P))
+      enddo
+   enddo
+   if (.not.same) then ; print '(A)', '   teno_5: a decision changed with the scale' ; passed = .false. ; endif
+   endsubroutine teno_5
 
    subroutine critical_points()
    !< f = cos(pi x) (critical point of order 1 at x = 0) and f = sin(pi x)^3 (order 2), cells of width h = 1/m centred
