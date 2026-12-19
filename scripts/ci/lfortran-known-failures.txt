@@ -1,13 +1,11 @@
 # The SETH tests that fail with LFortran, read by scripts/ci/evaluate.sh: `name  category  note`.
 # A test that fails and is not listed is a regression; a listed one that passes is fixed: remove it.
 #
-# With LFortran's main at 0.69.0-1421-g4c7b34fa2 (ghcr.io/szaghi/fortran-toolchains:lfortran-0.69) the library builds
-# (tests-lfortran adds --legacy-array-sections for RUTH's sequence association, F2023 15.5.2.12), but no test using
-# `use seth` does: seth.F90 references seth_descaling and seth_weno_js twice, once without ONLY and once with an ONLY
-# list that names each kernel plainly and renamed (the deprecated `_sym` aliases), and LFortran then exports only the
-# renames, though F2023 14.2.2 keeps "the identifier of the entity ... if that identifier appears as an only-use-name"
-# (lfortran/lfortran#20750). CI reports the build failure.
+# With LFortran's main at 0.71.0-165-g5bce0e36a (ghcr.io/szaghi/fortran-toolchains:lfortran-0.71) all 43 tests build
+# and pass (tests-lfortran: --fast --no-fast-math, see fobos), so this list is empty. 0.69 built no test program using
+# `use seth`: a name both in an ONLY list and renamed was exported only under its rename (lfortran/lfortran#20750, fixed
+# on LFortran's main by fcc9b2df4, #20511).
 #
-# Measured behind it, in a scratch copy with those two bare USE statements narrowed to ONLY lists: the first 34 of the 43
-# tests pass, none fails (gfortran: 43/43); the run was stopped in the 2D verification programs, slow unoptimized
-# (LFortran ignores -O), so this list is empty.
+# The suite is slow under LFortran: 55 min with --fast --no-fast-math (each test about three times longer without
+# --fast, since LFortran ignores -O), 3 min with gfortran -O3; per test 15 to 25 times gfortran's time, 54 times on
+# seth_test_mirror.
