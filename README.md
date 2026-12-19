@@ -62,12 +62,12 @@ fobis build --mode static-gnu                                 # lib/gnu/static/l
 fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the 43 test programs
 ```
 
-or download and build it in one line, with the latest release's installer (it clones `main`, fetches the
-dependencies and builds `static-gnu`; the [installation page](https://szaghi.github.io/SETH/guide/installation) has its
-options):
+or install the latest release in one line: the installer downloads it, builds the library with FoBiS (or fpm) and
+installs it under `~/.local`, one directory per compiler, with a pkg-config file (the
+[installation page](https://szaghi.github.io/SETH/guide/installation) has its options):
 
 ```bash
-curl -fsSL https://github.com/szaghi/SETH/releases/latest/download/install.sh | bash -s -- --repo szaghi/SETH --download git --build fobis
+curl -fsSL https://github.com/szaghi/SETH/releases/latest/download/install.sh | bash
 ```
 
 as a FoBiS dependency, in the `fobos` of your project (then `fobis fetch && fobis build`):

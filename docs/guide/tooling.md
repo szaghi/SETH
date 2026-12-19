@@ -52,7 +52,7 @@ The build modes of `fobos` and the scripts of the repository, each with what it 
 | `scripts/mutation_test.py` | mutation testing: does every planted defect make some test fail? ([C6](/verification/contracts/mutation)) |
 | `scripts/bench_compare.py` | compares runs of the benchmark with a recorded baseline |
 | `scripts/compute-coverage.sh` | the coverage percentage of a coverage build |
-| `scripts/install.sh` | downloads and/or builds the project from GitHub |
+| `scripts/install.sh` | the one-line installer: downloads a release (or takes a local tree, `--source`), builds it with FoBiS or fpm, installs it with a pkg-config file |
 | `scripts/release.sh` | bumps the version, updates the changelog, commits and tags |
 | `scripts/og_card.py` | draws `docs/public/og.png`, the site's Open Graph card (the preview social sites show for a link, and the GitHub social preview), from the hero, the description and the theme accent (`--check`: the file on disk is up to date) |
 | `scripts/ci/matrix.sh` | the project's pipeline on one toolchain, for the CI matrix |

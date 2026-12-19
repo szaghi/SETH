@@ -142,8 +142,8 @@ fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the 43 test prog
 ```
 
 ```bash [One-line install]
-# the latest release's installer: clones main, fetches the dependencies, builds static-gnu
-curl -fsSL https://github.com/szaghi/SETH/releases/latest/download/install.sh | bash -s -- --repo szaghi/SETH --download git --build fobis
+# the latest release: built with FoBiS (or fpm), installed under ~/.local with a pkg-config file
+curl -fsSL https://github.com/szaghi/SETH/releases/latest/download/install.sh | bash
 ```
 
 ```ini [FoBiS dependency]

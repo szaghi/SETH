@@ -36,20 +36,38 @@ Optional tools:
 ## One-line install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/szaghi/SETH/main/scripts/install.sh | bash -s -- --repo szaghi/SETH --download git --build fobis
+curl -fsSL https://github.com/szaghi/SETH/releases/latest/download/install.sh | bash
 ```
 
-This clones the `main` branch into `./SETH`, fetches PENF, FUNDAL, SELAH and RUTH with `fobis fetch`, and builds the
-default mode, `static-gnu`: `SETH/lib/gnu/static/libseth.a` and its modules in `SETH/lib/gnu/static/mod/`.
+This downloads the latest release, builds the library and installs it under `~/.local`, one directory per compiler.
+The release tarball carries its dependencies, so no `fobis fetch` and no clone is needed; FoBiS, when it is missing, is
+installed in a private virtual environment under the prefix (it needs python3 3.11 or later).
 
-- **Repository:** `--repo szaghi/SETH` is needed when the script is piped (it reads the repository from the git remote
-  of the current directory otherwise).
-- **Sources:** `--download git` clones `main`; `--download wget` downloads the latest release's tarball instead
-  (`--tag` picks another release; it needs `wget`, `curl` and `jq`).
-- **Build:** `--build fobis` (with `--mode` for another [build mode](#build-modes), e.g. `--mode static-nvf`) or
-  `--build fpm` (`fpm install`).
+| Installed in the prefix | What |
+|---|---|
+| `lib/seth/<compiler>-<version>/` | the library: `libseth.a` (FoBiS), `libSETH.a` (fpm) |
+| `include/seth/<compiler>-<version>/` | the modules (`use seth`); fpm puts them in `include/` |
+| `lib/pkgconfig/seth-<compiler>-<version>.pc` | the flags of that compiler's install |
+| `lib/pkgconfig/seth.pc` | a copy of the latest install's |
 
-`--help` lists the options. The script is `scripts/install.sh` of the repository.
+Compile and link your program through pkg-config:
+
+```bash
+export PKG_CONFIG_PATH=~/.local/lib/pkgconfig
+gfortran my_program.F90 $(pkg-config --cflags --libs seth) -o my_program
+```
+
+The options go after `bash -s --`, e.g. `| bash -s -- --build fpm --prefix /opt/seth`:
+
+- **Build:** `--build fobis` (the library mode of the compiler: `static-gnu`, `static-intel` or `static-nvf`) or
+  `--build fpm`. With no `--build` a menu on the terminal asks, fobis by default; with no terminal it is fobis.
+- **Compiler:** `--fc FC` (default `$FC`, else gfortran), or `--gnu`, `--intel`, `--nvidia` for gfortran, ifx and
+  nvfortran. Each release is installed and checked with gfortran by its release workflow.
+- **Where and what:** `--prefix DIR` (default `~/.local`), `--tag vX.Y.Z` (another release), `--source DIR` (a local
+  clone instead of a release).
+- **Other:** `--dry-run` (check, build nothing), `--uninstall` (remove what it installed), `--keep`, `--verbose`.
+
+`--help` lists them all. The script is `scripts/install.sh` of the repository, rendered by `fobis scaffold`.
 
 ## With FoBiS
 
