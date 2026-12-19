@@ -53,5 +53,5 @@ host. Cost on the RTX 4070: 0.777 ns per face against ADAM's 0.774.
 - The eight-point optimised coefficients of Liang & Fu, printed to 16 digits, give a sixth-order scheme, as they
   state; its error at a given grid is a third larger than the plain sixth-order one on this smooth state, the price
   of a wider resolved band.
-- What is not verified here: the junction of a central and a shock-capturing flux (roadmap step 4.3), and any
-  turbulent flow (ADAM's issue 119).
+- What is not verified here: the junction of a central and a shock-capturing flux, verified in the solver by
+  [H3](./harness) (J1–J3: order and conservation kept), and any turbulent flow (ADAM's issue 119).

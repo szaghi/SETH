@@ -50,6 +50,13 @@ self-contained kernels, specs 12 and 20): the mirror of `seth_teno5_face_masks`,
 in `seth_teno5_thinc_stored`, TENO5's states in place of the RBF states in `seth_teno5_rbf_dr_stored`, the left
 state's masks read for the right state in `seth_teno5_dr_stored`. In all, 76 mutants, each caught by at least one
 test.
+
+**Status (2026-12-19): a run is due.** The record above ends on 2026-11-18. Issues #8 and #11 (2026-11-30) rewrote the
+WENO-JS bodies and moved the mutants' anchors onto the new code (each of the script's mutants still applies), and no
+run has been recorded since. The script defines 92 mutants: the 76 above and 16 added with the kernels of 2026-11-16
+(the affine-invariant descaler, the MP bound, the linear rows, the sensors, KEEP-PE and Ducros, TENO5-opt, TENO5-AZ,
+TENO8, TENO-A), whose results were never recorded. Until a run of all 92 on the present code, "every planted defect
+caught" holds for the code of November 2026.
 Each line of the record names the tests that caught the mutant. The interpolation mutants are caught by the golden,
 interpolation, tables, TENO, WENO-Z and properties tests, and now also by the nonlinear cases (Sod, Lax, 123,
 Shu–Osher, blast, Euler order): a kernel wired to the wrong tables changes every downstream result. The four positivity-limiter

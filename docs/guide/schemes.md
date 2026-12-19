@@ -561,7 +561,8 @@ since the linear branch needs no weights and, for systems, no characteristic dec
 sensor and its threshold. Examples are Pirozzoli's (2002) compact–WENO hybrid, switched on density differences, and
 the central–WENO and central–TENO hybrids of the turbulence literature.
 
-**In SETH, today.** The pieces of a hybrid, not yet a hybrid of its own (roadmap: issue #4, Phase 3):
+**In SETH.** The pieces of a hybrid, by design not a hybrid of its own: the switch, the buffer and the variable fed
+to the sensor are a solver's policy ([H3](/verification/hybrids/harness) assembles two hybrids from these pieces):
 
 - **the linear kernels**, the smooth branch: `seth_linear3/5/7/9` and their `_interp` twins (the upwind backgrounds of
   WENO-(2S-1)), `seth_linear6[_interp]` (TENO6's) and `seth_linear8` (TENO8's), each the background $\sum_k d_k q_k$

@@ -16,7 +16,7 @@ Then [run the tests](#running-the-tests) and the [Quick start](./quickstart).
 
 | | Needed | Notes |
 |---|---|---|
-| **Fortran compiler** | gfortran 16.2, nvfortran 26.9 or Intel ifx 2026.2 | The versions the test suite runs on, debug and optimised ([Verification](/verification/#running-it)). Older versions are not tested. |
+| **Fortran compiler** | gfortran 16.2, nvfortran 26.9, Intel ifx 2026.2 or LFortran 0.71 | The versions the test suite runs on, debug and optimised ([Verification](/verification/#running-it)); LFortran (its main at 0.71.0-165, the first to build SETH's tests) optimised only, with `--fast --no-fast-math`, its suite about 18 times slower than gfortran's. Older versions are not tested. |
 | **Operating system** | Linux, or another POSIX system | Developed and tested on Linux. |
 | **Windows** | through [WSL 2](https://learn.microsoft.com/windows/wsl/) | WSL runs Linux, and SETH with it. Native Windows toolchains are not tested. |
 | **Build system** | [FoBiS](https://github.com/szaghi/FoBiS) 3.8+ or [fpm](https://fpm.fortran-lang.org) | No CMake or make build is shipped. |

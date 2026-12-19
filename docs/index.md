@@ -83,8 +83,8 @@ features:
       dark: /icons/cpu-gpu-dark.svg
       width: 44
       height: 44
-    title: Three compilers, CPU and GPU
-    details: gfortran, nvfortran and ifx, debug and optimised, plus the OpenACC build on the GPU; built with FoBiS or fpm. Mutation runs catch every planted defect, 76 of 76 in five runs.
+    title: Four compilers, CPU and GPU
+    details: gfortran, nvfortran and ifx, debug and optimised, and LFortran; plus the OpenACC build on the GPU; built with FoBiS or fpm. Mutation runs caught all 76 planted defects they ran (November 2026).
     link: /guide/installation
     linkText: Installation
 ---

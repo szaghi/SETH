@@ -2,8 +2,10 @@
 
 `fobis build --mode tests-gnu && bash scripts/run_tests.sh` runs 43 programs (`fpm test` the same set). Every one
 exits non-zero on a violated assertion. They pass with gfortran 16.2, nvfortran 26.9 and ifx 2026.2, debug (all
-checks and floating-point traps on) and optimised, and in the OpenACC build on the GPU (`tests-nvf-oac`); the
-OpenMP-offload build (`tests-nvf-omp`, nvfortran `-mp=gpu`) passes its 39, the four comparisons with ADAM left out
+checks and floating-point traps on) and optimised, with LFortran 0.71 (`tests-lfortran`, optimised: about 55 min,
+run on demand in CI), and in the OpenACC build on the GPU (`tests-nvf-oac`); the
+OpenMP-offload build (`tests-nvf-omp`, nvfortran `-mp=gpu`) passes its 40 (RTX 4070, 2026-12-19), the three
+comparisons with ADAM left out
 ([C5](./contracts/device)). Random stencils come from a
 fixed, printed seed (`SETH_TEST_SEED` overrides it), so a failure reproduces.
 
@@ -12,9 +14,10 @@ fixed, printed seed (`SETH_TEST_SEED` overrides it), so a failure reproduces.
 The tests compute in the library's kind `R_P`. Their kind-sensitive literals (tolerances, regularisers, data
 magnitudes) live in `src/tests/seth_test_parameters.F90`, one set per kind, and `scripts/check_literals.py` fails on
 any left in a program. The R4P build (`fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4`)
-leaves out the four comparisons with ADAM, which are R8P only, has its own golden file
-(`src/tests/golden/seth_golden_r4_v6.txt`), and passes its 40 programs on gfortran; the 37 that preceded
-`seth_test_weno6_point` (issue #7, E2) and `seth_test_mirror` (issue #8) also on nvfortran and ifx and in the OpenACC build on the GPU. Its
+leaves out the three comparisons with ADAM, which are R8P only, has its own golden file
+(`src/tests/golden/seth_golden_r4_v7.txt`), and passes its 40 programs on gfortran, on nvfortran and in the OpenACC build on the GPU (RTX 4070,
+2026-12-19); on ifx the 37 that preceded `seth_test_weno6_point` (issue #7, E2), `seth_test_mirror` (issue #8) and
+`seth_test_cancellation` (issue #11). Its
 expectations are measured in R4P, the worst of the three compilers plus 5 %, each with its derivation next to it; the R8P set keeps every test as it was. What R4P changes:
 
 - **Orders.** An order is taken on a pair of grids whose finer error is above R4P's round-off, which for a derivative

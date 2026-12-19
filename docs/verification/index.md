@@ -5,7 +5,7 @@
 Every capability of SETH is backed by a verification case: a Fortran program in `src/tests/` that runs the kernels
 and asserts the result against something it shares no code with, such as an exact solution, a fine reference, a
 published number, a theorem or a frozen copy of ADAM's former code. The same programs are the test suite
-(`bash scripts/run_tests.sh` runs all 43 (39 in single precision), on six compiler builds and on the GPU), and with `SETH_VV_DIR` set they run every scheme on the report
+(`bash scripts/run_tests.sh` runs all 43 (40 in single precision), on six compiler builds and on the GPU), and with `SETH_VV_DIR` set they run every scheme on the report
 grids and write the data from which these pages are drawn (`scripts/run_vv.sh`). The figures are real SETH results
 and can be regenerated after any change of the kernels.
 
@@ -234,7 +234,8 @@ Skipping the WENO flux where the central one is used is a change of ADAM.
 
 ## Running it
 
-The suite runs on gfortran 16.2, nvfortran 26.9 and ifx 2026.2, debug and optimised, and on the GPU:
+The suite runs on gfortran 16.2, nvfortran 26.9 and ifx 2026.2, debug and optimised, and on the GPU; and on LFortran 0.71
+(`tests-lfortran`, optimised, about 55 min against gfortran's 3; in CI on demand, by the LFortran workflow):
 
 ```bash
 fobis build --mode tests-gnu && bash scripts/run_tests.sh   # the suite (the verification cases on their quick set)

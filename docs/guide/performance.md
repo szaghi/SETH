@@ -38,11 +38,47 @@ indicator) 1.3 times what WENO7-JS costs. CPU: one run per compiler.*
 Against ADAM's host routines (FLUME's CPU path before ADAM issue 139) SETH is about 2x faster on one core. The
 results are bitwise equal to ADAM's on the device.
 
-**Why.** The coefficients are compile-time constants: no table loads, no array descriptors, constant trip counts the
-compiler unrolls, nothing to keep on the device.
+**Why.** The coefficients are compile-time constants: no array descriptors, nothing to keep on the device; in WENO-JS
+also constant trip counts the compiler unrolls and no table read at run time. WENO-Z and TENO do read theirs at run
+time on the device (below, [Device-kernel rules](#device-kernel-rules-arrays-and-loop-extents)).
 
 **Caveat.** The RTX 4070 runs FP64 at 1/64 of its FP32 rate, which favours whichever kernel issues fewer instructions;
-the production margin is the one of a data-centre GPU (A30, H100). Details and raw outputs: `notes/m3-gpu-benchmark.md`.
+the production margin is the one of a data-centre GPU, measured next. Details and raw outputs:
+`notes/m3-gpu-benchmark.md`.
+
+## On a data-centre GPU (A30)
+
+One NVIDIA A30 (FP64 at half its FP32 rate; medooza, CUDA 12.9), nvfortran 26.9 `-O4 -fast -acc -gpu=cc80,cuda12.9`
+(`bench-nvf-oac --varset iac`), $2^{24}$ faces, 20 timed passes, the median of runs 2 and 3 of the program
+(2026-11-22; raw outputs `notes/m3-bench-data/bench-a30-*.txt`). Every check passes: SETH on the device equals SETH on
+the host bit for bit for every WENO-JS variant and its weights ratios.
+
+| ns per face | A30 | against SETH | RTX 4070 |
+|---|---|---|---|
+| **SETH WENO5-JS** | **0.184** | | 0.967 |
+| ADAM per-width kernel, $S = 3$ | 0.496 | SETH 2.70x faster | 1.269 |
+| ADAM generic kernel, $S = 3$ | 0.79 | 4.3x | 1.376 |
+| **SETH WENO7-JS** | **0.291** | | 1.762 |
+| ADAM per-width kernel, $S = 4$ | 0.629 | 2.16x | 2.215 |
+| ADAM generic kernel, $S = 4$ | 1.13 | 3.9x | 2.353 |
+| SETH WENO-Z5 ($p = 1$) | 0.472 | 2.6x WENO5-JS's cost | 0.961 |
+| SETH TENO5 / TENO6 | 0.501 / 0.996 | | — / 2.330 |
+| SETH `seth_keep_pe6` / ADAM `compute_kep_flux` | 0.575 / 0.574 | 1.00x | |
+
+Every WENO-JS width, ns per face, plain / with the weights ratios (`_wr`) / interpolation with the ratios
+(`_interp_wr`): WENO-1 0.102 / 0.135 / 0.135, WENO-3 0.136 / 0.167 / 0.167, WENO-5 0.180 / 0.22 / 0.22, WENO-7
+0.291 / 0.29 / 0.29, WENO-9 0.408 / 0.47 / 0.47.
+
+- The margin over ADAM's kernels is larger than on the RTX 4070 (2.2–2.7x against 1.26–1.31x): with FP64 at half the
+  FP32 rate, the table loads and index arithmetic SETH avoids weigh more.
+- WENO-Z5 costs 2.6 times WENO5-JS here, where on the RTX 4070 the two cost the same. Its tables are read at run time
+  on the device, the likely cause ([Device-kernel rules](#device-kernel-rules-arrays-and-loop-extents),
+  [issue #13](https://github.com/szaghi/SETH/issues/13)).
+- Inside a solver the margin does not carry over whole: in ADAM's FLUME, whose face kernel also projects onto the
+  characteristics and assembles the flux, the WENO-9 face kernel is 13.9 % faster than with ADAM's former kernel and
+  the WENO-5 one 1.6 % slower (register allocation of the whole kernel, ADAM issue 141).
+- These runs predate issues #11 and #8 (2026-11-30), which made every WENO-JS kernel 13 to 33 % cheaper on the RTX 4070
+  (above); the A30 has not been measured since.
 
 ## Regressions
 
@@ -196,8 +232,15 @@ library's loops to the dummy `nv` cost nothing on the GPU against `nv` constant.
 An automatic array in a device routine is allocated from the device heap at every call. Besides the time, a launch can
 fail with the default heap (`DEVICE FORTRAN AUTO ALLOCATION FAILED`, `NVCOMPILER_ACC_CUDA_HEAPSIZE`).
 
-SETH's WENO-JS, WENO-Z and TENO kernels follow both rules by construction: every bound and extent is a named constant
-of the kernel. The first version of `seth_positivity_euler` had automatic arrays of size `nv`; its locals are now
+Every SETH kernel follows the first rule. The second holds in the compiled code for WENO-JS only: its kernels loop to
+their constant width and read no table at run time (the SASS of `seth_weno5_js` holds no local-memory load). WENO-Z, TENO
+and the non-polynomial kernels share a body that loops over named-constant arrays indexed by the candidate
+(`seth_z_teno_body.INC`); nvfortran 26.9 emits those arrays as global tables and reads them with run-time indices
+(the SASS of `seth_wenoz5` holds 708 local-memory loads, `LDL`): the likely cause of WENO-Z5 costing 2.6 times WENO5-JS
+on the A30, which issue #13 is to confirm.
+Run-time indices over fixed local arrays remain in `seth_keep_pe*` (the dummy `d`), `seth_weno6_point` (`lo`, `hi`),
+the non-polynomial masks and `seth_positivity_euler` (the dummy `nv`, 1 % on the RTX 4070 above). Folding them into
+literal-index bodies, bitwise equal to today's, is [issue #13](https://github.com/szaghi/SETH/issues/13). The first version of `seth_positivity_euler` had automatic arrays of size `nv`; its locals are now
 dimensioned `SETH_POSITIVITY_NV_MAX = 5` and it runs 333× faster on the device with the same results. The audit of
 every device routine, routine by routine, and the raw outputs: `notes/gpu-kernel-audit.md`.
 

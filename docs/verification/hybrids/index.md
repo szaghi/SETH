@@ -1,7 +1,8 @@
 # Hybrids
 
-The pieces of a hybrid scheme, verified one by one before any hybrid is: the sensors that decide where the linear
-branch may be used, and (later) the junction of a linear and a nonlinear flux.
+The pieces of a hybrid scheme, verified one by one, then together in a solver: the sensors that decide where the
+linear branch may be used, the central fluxes, and the junction of a central or linear flux with a nonlinear one
+(H3).
 
 | Case | Type | What it verifies |
 |---|---|---|

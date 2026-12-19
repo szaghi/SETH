@@ -14,9 +14,9 @@ comparison is trivial; built with `tests-nvf-oac` it is the device test. Every l
 (nvfortran `-mp=gpu`) and `tests-amd-omp` (amdflang, AMD GPUs; issues [#7](https://github.com/szaghi/SETH/issues/7)
 E1 and [#9](https://github.com/szaghi/SETH/issues/9)); that build first prints whether a target region ran on the
 device, since an OpenMP runtime with no usable device falls back to the host silently (`OMP_TARGET_OFFLOAD=MANDATORY`
-makes it an error). The OpenMP-offload modes leave out the four comparisons with ADAM, host checks whose verbatim
+makes it an error). The OpenMP-offload modes leave out the three comparisons with ADAM, host checks whose verbatim
 copies of ADAM's routines keep ADAM's `declare target` over named-constant tables, which an offload compiler rejects
-(as the R4P modes do): 39 programs. `tests-amd-omp` not yet run: no amdflang on the maintainers' machines.
+(as the R4P modes do): 40 programs, 40/40 on the RTX 4070 with nvfortran 26.9 (2026-12-19). `tests-amd-omp` not yet run: no amdflang on the maintainers' machines.
 
 ## Setup
 

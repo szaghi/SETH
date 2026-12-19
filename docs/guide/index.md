@@ -61,7 +61,7 @@ Riemann solver and the time step stay yours.
 - **The pieces of a hybrid**: the linear schemes, four smoothness sensors, the KEEP-PE central fluxes and the Ducros
   shock sensors.
 - **Limiters**: the monotonicity-preserving bound, and the positivity-preserving flux limiter for the Euler equations.
-- **Double or single precision**, chosen at build time; gfortran, nvfortran and ifx; CPU and GPU (OpenACC, verified on
+- **Double or single precision**, chosen at build time; gfortran, nvfortran and ifx (LFortran in double precision); CPU and GPU (OpenACC, verified on
   the device; the kernels also carry `!$omp declare target`, and the tests build with OpenMP offload).
 
 Every public name, family by family: the [feature map](/reference/).

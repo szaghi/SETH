@@ -8,6 +8,8 @@
    "cells": {"host": ["yes", "-fast"], "acc": ["yes", "RTX 4070, A30"], "omp": ["yes", "tests-nvf-omp"], "r4": ["yes", "CPU and GPU"]}},
   {"name": "ifx", "version": "2026.2", "tested": true, "modes": ["tests-intel", "tests-intel-debug", "tests-intel-r4"],
    "cells": {"host": ["yes", "debug and optimised"], "acc": ["no", ""], "omp": ["no", ""], "r4": ["yes", ""]}},
+  {"name": "LFortran", "version": "0.71", "tested": true, "modes": ["tests-lfortran"],
+   "cells": {"host": ["yes", "--fast --no-fast-math, on demand"], "acc": ["no", ""], "omp": ["no", ""], "r4": ["no", ""]}},
   {"name": "amdflang", "version": "ROCm", "tested": false, "modes": ["tests-amd", "tests-amd-omp"],
    "cells": {"host": ["wait", "tests-amd"], "acc": ["no", ""], "omp": ["wait", "MI300X"], "r4": ["no", ""]}}
  ],
