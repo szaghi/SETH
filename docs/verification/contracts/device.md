@@ -2,7 +2,7 @@
 
 | ID | Group | Type | Backends | Figure | Program |
 |---|---|---|---|---|---|
-| C5 | Contracts | C | GPU (nvfortran OpenACC, `tests-nvf-oac`; nvfortran OpenMP offload, `tests-nvf-omp`; amdflang OpenMP offload, `tests-amd-omp`, not yet run); host fallback elsewhere | no | `seth_test_device` |
+| C5 | Contracts | C | GPU (nvfortran OpenACC, `tests-nvf-oac`; nvfortran OpenMP offload, `tests-nvf-omp`; amdflang OpenMP offload, `tests-amd-omp`, not yet run); host fallback elsewhere | no | `seth_test_device`, `seth_test_amos` |
 
 ## Case and scope
 
@@ -16,7 +16,7 @@ E1 and [#9](https://github.com/szaghi/SETH/issues/9)); that build first prints w
 device, since an OpenMP runtime with no usable device falls back to the host silently (`OMP_TARGET_OFFLOAD=MANDATORY`
 makes it an error). The OpenMP-offload modes leave out the three comparisons with ADAM, host checks whose verbatim
 copies of ADAM's routines keep ADAM's `declare target` over named-constant tables, which an offload compiler rejects
-(as the R4P modes do): 40 programs, 40/40 on the RTX 4070 with nvfortran 26.9 (2026-12-19). `tests-amd-omp` not yet run: no amdflang on the maintainers' machines.
+(as the R4P modes do): 41 programs, 41/41 on the RTX 4070 with nvfortran 26.9 (2026-12-19). `tests-amd-omp` not yet run: no amdflang on the maintainers' machines.
 
 ## Setup
 
@@ -71,3 +71,18 @@ one call, as a client does:
 nvfortran 26.9, 2026-11-30. On exact mirror inputs the kernels stay symmetric under the client's flags: the A30 flip
 comes from inputs that already differ at a face and its image (the client's arithmetic before the kernel, contracted
 differently with FMA), which no change in the kernel can remove.
+
+### Fused cross-library offload with AMOS and RUTH (issue #14, 1.1)
+
+`seth_test_amos` pairs SETH's reconstruction, AMR seam (`seth_weno6_point`), central (`seth_keep_pe6`), positivity
+(`seth_positivity_euler` with RUTH's `ruth_euler_llf`), stencil (`seth_sensor_teno_5`) and Ducros (`seth_ducros`,
+`seth_ducros_compression`) kernels inside the same `!$acc parallel loop` and `!$omp target teams distribute parallel do`
+loops (`N = 2048`) as [AMOS](https://github.com/szaghi/AMOS)'s Clenshaw similarity boundary-layer, Becker MHD shock,
+tearing eigenmode and 3-D level-set MMS evaluators, across two device subroutines each initialising procedure-local
+`amos_params_t` records:
+
+- under `tests-nvf-oac-lto --varset nofma` on the RTX 4070 (nvfortran 26.9), the purely algebraic Clenshaw + SETH loop
+  matches the host with **0 differing bits** across all $2048 \times 15$ outputs;
+- under `OMP_TARGET_OFFLOAD=MANDATORY` (`tests-nvf-omp`) and in single precision (`tests-nvf-oac-r4`, `tests-gnu-r4`),
+  both the algebraic and transcendental fused loops execute on the GPU (`omp_is_initial_device() == .false.`) and agree
+  with the host within `TOL_DEVICE_STATE` and `TOL_DEVICE_FLUX`.

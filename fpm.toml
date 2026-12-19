@@ -15,6 +15,7 @@ PENF = { git="https://github.com/szaghi/PENF.git", branch="master" }
 [dev-dependencies]
 SELAH = { git="https://github.com/szaghi/SELAH.git", branch="main" }
 RUTH = { git="https://github.com/szaghi/RUTH.git", branch="main" }
+AMOS = { git="https://github.com/szaghi/AMOS.git", branch="main" }
 
 [library]
 source-dir = "src/lib"
@@ -247,3 +248,8 @@ main = "seth_vv_2d.F90"
 name = "seth_vv_nonpoly"
 source-dir = "src/tests"
 main = "seth_vv_nonpoly.F90"
+
+[[test]]
+name = "seth_test_amos"
+source-dir = "src/tests"
+main = "seth_test_amos.F90"

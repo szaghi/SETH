@@ -25,10 +25,11 @@ check = fobis fetch
         bash scripts/run_tests.sh
 
 # PENF is compiled from its sources by the compiler of the mode (no per-compiler PENF build to keep in step).
-# FUNDAL, SELAH and RUTH serve the tests only (SELAH issue #2: the time integrators of the tests come from SELAH, the one
-# source of the time operators; issue #12: their Riemann solvers, characteristic eigenvectors and exact Riemann solution
-# come from RUTH, the one source of Riemann solvers; SETH is a source of space operators): the library modes build
-# seth.F90's tree, which uses none of them. fobis fetch is not recursive, so SELAH's and RUTH's own dependencies (PENF,
+# FUNDAL, SELAH, RUTH and AMOS serve the tests only (SELAH issue #2: the time integrators of the tests come from SELAH,
+# the one source of the time operators; issue #12: their Riemann solvers, characteristic eigenvectors and exact Riemann
+# solution come from RUTH, the one source of Riemann solvers; issue #14: their multi-dimensional manufactured and
+# Clenshaw reference solutions come from AMOS; SETH is a source of space operators): the library modes build seth.F90's
+# tree, which uses none of them. fobis fetch is not recursive, so SELAH's, RUTH's and AMOS's own dependencies (PENF,
 # FUNDAL) are listed here
 [dependencies]
 deps_dir = src/third_party
@@ -36,6 +37,7 @@ PENF     = https://github.com/szaghi/PENF :: branch=master
 FUNDAL   = https://github.com/szaghi/FUNDAL :: branch=main
 SELAH    = https://github.com/szaghi/SELAH :: branch=main
 RUTH     = https://github.com/szaghi/RUTH :: branch=main
+AMOS     = https://github.com/szaghi/AMOS :: branch=main
 
 [modes]
 # the first mode is the default (fobis build, scripts/install.sh): the library any gfortran can build
@@ -59,6 +61,7 @@ $EXDIRS = PENF/src/tests/ PENF/src/third_party/ PENF/scripts/ PENF/docs/
           FUNDAL/src/tests/ FUNDAL/src/examples/ FUNDAL/docs/ FUNDAL/compilers_proofs/ FUNDAL/scripts/
           SELAH/src/tests/ SELAH/src/bench/ SELAH/src/third_party/ SELAH/docs/ SELAH/scripts/ SELAH/notes/
           RUTH/src/tests/ RUTH/src/bench/ RUTH/src/third_party/ RUTH/docs/ RUTH/scripts/ RUTH/notes/
+          AMOS/src/tests/ AMOS/src/third_party/ AMOS/docs/ AMOS/scripts/ AMOS/python/
 $STD_GNU = -std=f2018
 $STD_INT = -standard-semantics -std18
 # NVIDIA compute capability of the OpenACC modes; override with --varset (e.g. --varset cc90)
@@ -73,7 +76,7 @@ $MNOFMA =
 
 [varset:nofma]
 $NVF_NOFMA = ,nofma
-$MNOFMA = -Mnofma
+$MNOFMA = -Mnofma -DSETH_NOFMA
 
 [varset:cc80]
 $GPU_CC = cc80
@@ -511,10 +514,11 @@ preproc   = -DFUNDAL_NO_MPI
 
 # ── rules ────────────────────────────────────────────────────────────────────
 [rule-makecoverage]
-help   = Build the tests with coverage instrumentation and run them
+help   = Build the tests with coverage instrumentation and run them (keeping only SETH src/lib gcda objects)
 rule_1 = fobis clean --mode tests-gnu-coverage
 rule_2 = fobis build --mode tests-gnu-coverage
 rule_3 = bash scripts/run_tests.sh
+rule_4 = rm -f exe/obj/penf*.gc* exe/obj/fundal*.gc* exe/obj/selah*.gc* exe/obj/ruth*.gc* exe/obj/amos*.gc* exe/obj/seth_adam_*.gc* exe/obj/seth_test_*.gc* exe/obj/seth_vv_*.gc*
 
 [rule-makecoverage-analysis]
 help   = Coverage analysis: the badge JSON in docs/public/coverage.json, then the docs check (what CI runs)

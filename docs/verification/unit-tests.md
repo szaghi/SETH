@@ -1,10 +1,10 @@
 # Test programs
 
-`fobis build --mode tests-gnu && bash scripts/run_tests.sh` runs 43 programs (`fpm test` the same set). Every one
+`fobis build --mode tests-gnu && bash scripts/run_tests.sh` runs 44 programs (`fpm test` the same set). Every one
 exits non-zero on a violated assertion. They pass with gfortran 16.2, nvfortran 26.9 and ifx 2026.2, debug (all
 checks and floating-point traps on) and optimised, with LFortran 0.71 (`tests-lfortran`, optimised: about 55 min,
 run on demand in CI), and in the OpenACC build on the GPU (`tests-nvf-oac`); the
-OpenMP-offload build (`tests-nvf-omp`, nvfortran `-mp=gpu`) passes its 40 (RTX 4070, 2026-12-19), the three
+OpenMP-offload build (`tests-nvf-omp`, nvfortran `-mp=gpu`) passes its 41 (RTX 4070, 2026-12-19), the three
 comparisons with ADAM left out
 ([C5](./contracts/device)). Random stencils come from a
 fixed, printed seed (`SETH_TEST_SEED` overrides it), so a failure reproduces.
@@ -15,7 +15,7 @@ The tests compute in the library's kind `R_P`. Their kind-sensitive literals (to
 magnitudes) live in `src/tests/seth_test_parameters.F90`, one set per kind, and `scripts/check_literals.py` fails on
 any left in a program. The R4P build (`fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4`)
 leaves out the three comparisons with ADAM, which are R8P only, has its own golden file
-(`src/tests/golden/seth_golden_r4_v7.txt`), and passes its 40 programs on gfortran, on nvfortran and in the OpenACC build on the GPU (RTX 4070,
+(`src/tests/golden/seth_golden_r4_v7.txt`), and passes its 41 programs on gfortran, on nvfortran and in the OpenACC build on the GPU (RTX 4070,
 2026-12-19); on ifx the 37 that preceded `seth_test_weno6_point` (issue #7, E2), `seth_test_mirror` (issue #8) and
 `seth_test_cancellation` (issue #11). Its
 expectations are measured in R4P, the worst of the three compilers plus 5 %, each with its derivation next to it; the R8P set keeps every test as it was. What R4P changes:
@@ -77,6 +77,7 @@ expectations are measured in R4P, the worst of the three compilers plus 5 %, eac
 | `seth_test_nonpoly` | the pieces of issue #6 against their frozen specifications: masks, Liang et al.'s Tables 1–3, the detectors on every mask combination, the overrides (bounds, conservation by quadrature, closed forms, scaling), N1 and N2 of the three composites, stencil targeting, the RBF rows (Eq. 29 on six rows), the census of the masks, the static tests | [NP1](./nonpolynomial/flags)–[NP6](./nonpolynomial/rbf) |
 | `seth_vv_nonpoly` | TENO5-DR and TENO5-THINC in the 1-D Euler harness: Sod and Lax contacts, N4 and N6 on periodic advection, E1–E3, E5, E6, the Gaussian pulse of Table 4 | [NP4](./nonpolynomial/dr), [NP8](./nonpolynomial/units) |
 | `seth_vv_2d` | the minimal 2-D Euler harness at $N = 48$: conservation, positivity, the oblique contact's symmetry | [NP9](./nonpolynomial/two-d) |
+| `seth_test_amos` | every $s \ge 2$ reconstruction (2-subcell Richardson GL4, plus the single-cell GL4 $O(h^8)$ ceiling on WENO9-JS and WENO-Z9) and `_interp` scheme on AMOS Clenshaw boundary-layer and tearing profiles; `seth_weno6_point` orders 6/5/4 and `seth_weno6_jumps` on Mach-4 BL and Becker MHD shock; fused AMOS + SETH + RUTH dual-GPU (OpenACC LTO `nofma` bitwise 0 differing bits, OpenMP target `OMP_TARGET_OFFLOAD=MANDATORY`) and R4P loops ([issue #14](https://github.com/szaghi/SETH/issues/14)) | [C5](./contracts/device) |
 
 The mutation run (`scripts/mutation_test.py`, [C6](./contracts/mutation)) checks the suite itself.
 

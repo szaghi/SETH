@@ -20,7 +20,7 @@ Then [run the tests](#running-the-tests) and the [Quick start](./quickstart).
 | **Operating system** | Linux, or another POSIX system | Developed and tested on Linux. |
 | **Windows** | through [WSL 2](https://learn.microsoft.com/windows/wsl/) | WSL runs Linux, and SETH with it. Native Windows toolchains are not tested. |
 | **Build system** | [FoBiS](https://github.com/szaghi/FoBiS) 3.8+ or [fpm](https://fpm.fortran-lang.org) | No CMake or make build is shipped. |
-| **Dependencies** | none to install | [PENF](https://github.com/szaghi/PENF) (the kinds) for the library; [SELAH](https://github.com/szaghi/SELAH) (the time integrators) and [FUNDAL](https://github.com/szaghi/FUNDAL) (SELAH's memory layer) for the tests and the documentation examples; [RUTH](https://github.com/szaghi/RUTH) (the Riemann solvers, the characteristic eigenvectors and the exact Riemann solution) for the tests. `fobis fetch` clones all four into `src/third_party/`; fpm fetches them itself. |
+| **Dependencies** | none to install | [PENF](https://github.com/szaghi/PENF) (the kinds) for the library; [SELAH](https://github.com/szaghi/SELAH) (the time integrators) and [FUNDAL](https://github.com/szaghi/FUNDAL) (SELAH's memory layer) for the tests and the documentation examples; [RUTH](https://github.com/szaghi/RUTH) (the Riemann solvers, the characteristic eigenvectors and the exact Riemann solution) and [AMOS](https://github.com/szaghi/AMOS) (the analytical, manufactured and Clenshaw reference solutions) for the tests. `fobis fetch` clones all five into `src/third_party/`; fpm fetches them itself. |
 
 Optional tools:
 
@@ -75,7 +75,7 @@ The options go after `bash -s --`, e.g. `| bash -s -- --build fpm --prefix /opt/
 
 ```bash
 git clone https://github.com/szaghi/SETH && cd SETH
-fobis fetch                      # PENF, FUNDAL, SELAH, RUTH
+fobis fetch                      # PENF, FUNDAL, SELAH, RUTH, AMOS
 fobis build --mode static-gnu    # lib/gnu/static/libseth.a
 ```
 
@@ -85,9 +85,9 @@ The modules are in `lib/gnu/static/mod/`. Compile your program against them and 
 gfortran -I SETH/lib/gnu/static/mod my_program.F90 SETH/lib/gnu/static/libseth.a -o my_program
 ```
 
-The library modes compile `seth.F90` and PENF only: FUNDAL, SELAH and RUTH serve the tests. Every test mode adds
-FUNDAL's include directory (SELAH's kernels include `fundal.H`) and `-DFUNDAL_NO_MPI`, and compiles RUTH's library from
-its sources with the mode's compiler and kind (RUTH stops the build if its kind and PENF's differ).
+The library modes compile `seth.F90` and PENF only: FUNDAL, SELAH, RUTH and AMOS serve the tests. Every test mode adds
+FUNDAL's include directory (SELAH's kernels include `fundal.H`) and `-DFUNDAL_NO_MPI`, and compiles RUTH's and AMOS's
+libraries from their sources with the mode's compiler and kind (RUTH stops the build if its kind and PENF's differ).
 
 ### Build modes
 
@@ -101,15 +101,15 @@ its sources with the mode's compiler and kind (RUTH stops the build if its kind 
 | `static-nvf`, `shared-nvf` | the library with nvfortran: `lib/nvf/{static,shared}/` |
 | `static-intel`, `shared-intel` | the library with ifx: `lib/intel/{static,shared}/` |
 | `static-gnu-r4`, `shared-gnu-r4`, `static-nvf-r4`, `shared-nvf-r4`, `static-intel-r4`, `shared-intel-r4` | the single-precision library `libseth_r4.{a,so}` in `lib/<compiler>/{static,shared}-r4/` |
-| `tests-gnu`, `tests-nvf`, `tests-intel` | the 43 test programs, optimised, in `exe/` |
-| `tests-gnu-debug`, `tests-nvf-debug`, `tests-intel-debug` | the 43 test programs with every runtime check on |
-| `tests-lfortran` | the 43 test programs, LFortran with `--fast --no-fast-math` (its optimiser: it ignores `-O`), all passing with LFortran 0.71 in about 55 min (gfortran: 3 min); in CI on demand only (the LFortran workflow, run by hand), evaluated, not enforced |
+| `tests-gnu`, `tests-nvf`, `tests-intel` | the 44 test programs, optimised, in `exe/` |
+| `tests-gnu-debug`, `tests-nvf-debug`, `tests-intel-debug` | the 44 test programs with every runtime check on |
+| `tests-lfortran` | the 44 test programs, LFortran with `--fast --no-fast-math` (its optimiser: it ignores `-O`), all passing with LFortran 0.71 in about 55 min (gfortran: 3 min); in CI on demand only (the LFortran workflow, run by hand), evaluated, not enforced |
 | `tests-gnu-coverage` | the test programs with coverage instrumentation (`fobis rule --ex makecoverage`) |
-| `tests-gnu-r4`, `tests-gnu-debug-r4`, `tests-nvf-r4`, `tests-intel-r4` | the 40 single-precision test programs in `exe-r4/` (ADAM's R8P code and the comparisons with it left out) |
-| `tests-nvf-oac` | the 43 test programs with OpenACC, on the GPU of compute capability `$GPU_CC` |
+| `tests-gnu-r4`, `tests-gnu-debug-r4`, `tests-nvf-r4`, `tests-intel-r4` | the 41 single-precision test programs in `exe-r4/` (ADAM's R8P code and the comparisons with it left out) |
+| `tests-nvf-oac` | the 44 test programs with OpenACC, on the GPU of compute capability `$GPU_CC` |
 | `tests-nvf-oac-lto` | the same with ADAM's device build, `-fast -gpu=$GPU_CC,lto` (kernels inlined into their callers' loops); `--varset nofma` turns off FMA contraction ([issue #8](https://github.com/szaghi/SETH/issues/8)) |
-| `tests-nvf-oac-r4` | the 40 single-precision test programs with OpenACC, in `exe-r4/` |
-| `tests-nvf-omp` | the 40 test programs with OpenMP offload (ADAM's copies left out: their declare-target tables do not compile for a device); run with `OMP_TARGET_OFFLOAD=MANDATORY` |
+| `tests-nvf-oac-r4` | the 41 single-precision test programs with OpenACC, in `exe-r4/` |
+| `tests-nvf-omp` | the 41 test programs with OpenMP offload (ADAM's copies left out: their declare-target tables do not compile for a device); run with `OMP_TARGET_OFFLOAD=MANDATORY` |
 | `tests-amd`, `tests-amd-omp` | the test programs with amdflang, on the host and with OpenMP offload to the AMD GPU `$GPU_ARCH`; not run yet ([#9](https://github.com/szaghi/SETH/issues/9)) |
 | `bench-gnu`, `bench-nvf`, `bench-nvf-oac` | the kernel benchmark `exe-bench/seth_bench_weno`, one CPU core or the GPU ([Performance](./performance)) |
 | `bench-arrays-gnu`, `bench-arrays-nvf`, `bench-arrays-nvf-oac` | `seth_bench_device_arrays`: automatic arrays and run-time loop extents in device kernels |
@@ -152,13 +152,13 @@ SETH = { git = "https://github.com/szaghi/SETH", branch = "main" }
 From the repository root, after `fobis fetch`:
 
 ```bash
-fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 43/43 passed
-fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # 40/40 passed
+fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 44/44 passed
+fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # 41/41 passed
 ```
 
 `scripts/run_tests.sh` runs every program of `exe/` (or of `--exe-dir`) and prints `PASS` or `FAIL` for each, then
-the count. On a GPU, `fobis build --mode tests-nvf-oac` runs the same 43 programs with the kernels on the device;
-`tests-nvf-omp` builds 40, run with `OMP_TARGET_OFFLOAD=MANDATORY bash scripts/run_tests.sh`.
+the count. On a GPU, `fobis build --mode tests-nvf-oac` runs the same 44 programs with the kernels on the device;
+`tests-nvf-omp` builds 41, run with `OMP_TARGET_OFFLOAD=MANDATORY bash scripts/run_tests.sh`.
 
 ```bash
 fobis rule --ex makecoverage-analysis   # coverage into docs/public/coverage.json, then scripts/check_docs.py
