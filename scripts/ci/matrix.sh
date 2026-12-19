@@ -5,8 +5,8 @@
 # same script runs locally, in `docker run <image>` and in CI.
 #
 # The families in NONBLOCKING_FAMILIES are evaluated, not enforced, by scripts/ci/evaluate.sh: FoBiS tests-<family>
-# only, judged against scripts/ci/<family>-known-failures.txt, always exit 0. LFortran is one until it builds every test
-# and that list is empty (its header names the LFortran gap in the way).
+# only, judged against scripts/ci/<family>-known-failures.txt, always exit 0. LFortran is one, and runs on demand only
+# (.github/workflows/lfortran.yml, not in the [scaffold] matrix): its suite takes ~1 h.
 set -euo pipefail
 
 NONBLOCKING_FAMILIES="lfortran"

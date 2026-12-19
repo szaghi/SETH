@@ -20,7 +20,7 @@ The build modes of `fobos` and the scripts of the repository, each with what it 
 | `static-ruth-gnu` | [RUTH](https://github.com/szaghi/RUTH)'s library from `src/third_party/RUTH`, gfortran: the exact Riemann solution of tutorial chapter 7, linked by `scripts/docs_examples.sh` after `libselah.a` |
 | `tests-gnu`, `tests-nvf`, `tests-intel` | the test programs, optimised, into `exe/` |
 | `tests-gnu-debug`, `tests-nvf-debug`, `tests-intel-debug` | the test programs with every runtime check |
-| `tests-lfortran` | the test programs, LFortran with `--fast --no-fast-math` (the CI matrix's family lfortran, evaluated, not enforced) |
+| `tests-lfortran` | the test programs, LFortran with `--fast --no-fast-math` (in CI on demand only, by the LFortran workflow; evaluated, not enforced) |
 | `tests-gnu-coverage` | the test programs instrumented for coverage (`fobis rule --ex makecoverage-analysis`) |
 | `tests-nvf-oac` | the test programs with OpenACC, on the GPU of compute capability `$GPU_CC` (`--varset cc80`, `cc89`, `cc90`); the programs that step with SELAH, host programs, link SELAH built for the host (`static-selah-nvf`) |
 | `tests-nvf-omp` | the test programs with OpenMP offload (nvfortran `-mp=gpu`) to the GPU `$GPU_CC`, into `exe/`; the device tests run the OpenMP twins of their OpenACC loops; run with `OMP_TARGET_OFFLOAD=MANDATORY`; leaves out the four comparisons with ADAM (`template-omp-tests`) |
@@ -56,7 +56,7 @@ The build modes of `fobos` and the scripts of the repository, each with what it 
 | `scripts/release.sh` | bumps the version, updates the changelog, commits and tags |
 | `scripts/og_card.py` | draws `docs/public/og.png`, the site's Open Graph card (the preview social sites show for a link, and the GitHub social preview), from the hero, the description and the theme accent (`--check`: the file on disk is up to date) |
 | `scripts/ci/matrix.sh` | the project's pipeline on one toolchain, for the CI matrix |
-| `scripts/ci/evaluate.sh` | the matrix's evaluation of a family not enforced yet (`NONBLOCKING_FAMILIES` of `matrix.sh`, LFortran): the same build and suite, judged against its known-failures list, reported, always exit 0 |
+| `scripts/ci/evaluate.sh` | the evaluation of a family not enforced (`NONBLOCKING_FAMILIES` of `matrix.sh`: LFortran, run on demand by `.github/workflows/lfortran.yml`): the same build and suite, judged against its known-failures list, reported, always exit 0 |
 | `scripts/ci/lfortran-known-failures.txt` | LFortran's known failures (`name  category  note`), read by `evaluate.sh`; its header names the LFortran version it was last judged on and why the list holds what it holds |
 | `docs/scripts/make_doc_figures.py` | draws the verification figures and writes the result tables from the report data |
 | `docs/scripts/make_doc_animations.py` | renders the verification animations |

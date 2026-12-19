@@ -1,0 +1,27 @@
+name: LFortran
+
+# The project's script on LFortran, by hand only (Actions > LFortran > Run workflow): the same reusable workflow and
+# script as matrix.yml, on linux-lfortran, which is not in the fobos [scaffold] matrix because the suite takes ~1 h with
+# LFortran (55 min with --fast --no-fast-math, 3 min with gfortran). scripts/ci/matrix.sh sends the family to
+# scripts/ci/evaluate.sh: judged against scripts/ci/lfortran-known-failures.txt, a regression reported as a warning
+# and in the job summary, the run always green. The project's own file, not managed by fobis scaffold.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    uses: szaghi/fortran-toolchains/.github/workflows/matrix.yml@v1
+    with:
+      toolchains: 'linux-lfortran'
+      script: 'scripts/ci/matrix.sh'
+      display: false
+      apt-packages: ''
+      brew-packages: ''
+      msys2-packages: ''

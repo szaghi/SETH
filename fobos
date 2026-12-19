@@ -13,7 +13,8 @@ authors    = Stefano Zaghi
 # tests-lfortran (the LFortran CI of the ecosystem, ~/fortran/lfortran-ci.md)
 [scaffold]
 toolchain = linux-gnu
-matrix    = linux-gnu linux-nvhpc linux-oneapi linux-lfortran
+# linux-lfortran is not here: its run takes ~1 h, so .github/workflows/lfortran.yml runs it on demand only
+matrix    = linux-gnu linux-nvhpc linux-oneapi
 fpm       = true
 docs_examples = docs/examples
 
