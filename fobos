@@ -445,11 +445,13 @@ lflags   = -Wl,-z,execstack
 
 # LFortran does not preprocess .F90 by itself: --cpp is mandatory; it reallocates an allocatable array on assignment
 # only with --realloc-lhs-arrays, and accepts an array element as the actual argument of an explicit-shape dummy (the
-# sequence association of F2023 15.5.2.12, RUTH's eigenvector calls) only with --legacy-array-sections
+# sequence association of F2023 15.5.2.12, RUTH's eigenvector calls) only with --legacy-array-sections. It ignores -O
+# (the release profile's -O3): --fast is its optimiser, and --no-fast-math keeps IEEE semantics, without which the
+# mirror, registry and TENO tests fail (fast-math reassociates: 16 mirror mismatches, LFortran 0.71)
 [template-lfortran]
 template = template-base
 compiler = lfortran
-cflags   = -c --cpp --realloc-lhs-arrays --legacy-array-sections
+cflags   = -c --cpp --fast --no-fast-math --realloc-lhs-arrays --legacy-array-sections
 
 [template-release]
 build_profile = release
