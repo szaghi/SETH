@@ -101,15 +101,15 @@ libraries from their sources with the mode's compiler and kind (RUTH stops the b
 | `static-nvf`, `shared-nvf` | the library with nvfortran: `lib/nvf/{static,shared}/` |
 | `static-intel`, `shared-intel` | the library with ifx: `lib/intel/{static,shared}/` |
 | `static-gnu-r4`, `shared-gnu-r4`, `static-nvf-r4`, `shared-nvf-r4`, `static-intel-r4`, `shared-intel-r4` | the single-precision library `libseth_r4.{a,so}` in `lib/<compiler>/{static,shared}-r4/` |
-| `tests-gnu`, `tests-nvf`, `tests-intel` | the 44 test programs, optimised, in `exe/` |
-| `tests-gnu-debug`, `tests-nvf-debug`, `tests-intel-debug` | the 44 test programs with every runtime check on |
-| `tests-lfortran` | the 44 test programs, LFortran with `--fast --no-fast-math` (its optimiser: it ignores `-O`), all passing with LFortran 0.71 in about 55 min (gfortran: 3 min); in CI on demand only (the LFortran workflow, run by hand), evaluated, not enforced |
+| `tests-gnu`, `tests-nvf`, `tests-intel` | the 45 test programs, optimised, in `exe/` |
+| `tests-gnu-debug`, `tests-nvf-debug`, `tests-intel-debug` | the 45 test programs with every runtime check on |
+| `tests-lfortran` | the 45 test programs, LFortran with `--fast --no-fast-math` (its optimiser: it ignores `-O`), all passing with LFortran 0.71 in about 55 min (gfortran: 3 min); in CI on demand only (the LFortran workflow, run by hand), evaluated, not enforced |
 | `tests-gnu-coverage` | the test programs with coverage instrumentation (`fobis rule --ex makecoverage`) |
-| `tests-gnu-r4`, `tests-gnu-debug-r4`, `tests-nvf-r4`, `tests-intel-r4` | the 41 single-precision test programs in `exe-r4/` (ADAM's R8P code and the comparisons with it left out) |
-| `tests-nvf-oac` | the 44 test programs with OpenACC, on the GPU of compute capability `$GPU_CC` |
+| `tests-gnu-r4`, `tests-gnu-debug-r4`, `tests-nvf-r4`, `tests-intel-r4` | the 42 single-precision test programs in `exe-r4/` (ADAM's R8P code and the comparisons with it left out) |
+| `tests-nvf-oac` | the 45 test programs with OpenACC, on the GPU of compute capability `$GPU_CC` |
 | `tests-nvf-oac-lto` | the same with ADAM's device build, `-fast -gpu=$GPU_CC,lto` (kernels inlined into their callers' loops); `--varset nofma` turns off FMA contraction ([issue #8](https://github.com/szaghi/SETH/issues/8)) |
-| `tests-nvf-oac-r4` | the 41 single-precision test programs with OpenACC, in `exe-r4/` |
-| `tests-nvf-omp` | the 41 test programs with OpenMP offload (ADAM's copies left out: their declare-target tables do not compile for a device); run with `OMP_TARGET_OFFLOAD=MANDATORY` |
+| `tests-nvf-oac-r4` | the 42 single-precision test programs with OpenACC, in `exe-r4/` |
+| `tests-nvf-omp` | the 42 test programs with OpenMP offload (ADAM's copies left out: their declare-target tables do not compile for a device); run with `OMP_TARGET_OFFLOAD=MANDATORY` |
 | `tests-amd`, `tests-amd-omp` | the test programs with amdflang, on the host and with OpenMP offload to the AMD GPU `$GPU_ARCH`; not run yet ([#9](https://github.com/szaghi/SETH/issues/9)) |
 | `bench-gnu`, `bench-nvf`, `bench-nvf-oac` | the kernel benchmark `exe-bench/seth_bench_weno`, one CPU core or the GPU ([Performance](./performance)) |
 | `bench-arrays-gnu`, `bench-arrays-nvf`, `bench-arrays-nvf-oac` | `seth_bench_device_arrays`: automatic arrays and run-time loop extents in device kernels |
@@ -152,13 +152,13 @@ SETH = { git = "https://github.com/szaghi/SETH", branch = "main" }
 From the repository root, after `fobis fetch`:
 
 ```bash
-fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 44/44 passed
-fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # 41/41 passed
+fobis build --mode tests-gnu && bash scripts/run_tests.sh                       # 45/45 passed
+fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4   # 42/42 passed
 ```
 
 `scripts/run_tests.sh` runs every program of `exe/` (or of `--exe-dir`) and prints `PASS` or `FAIL` for each, then
-the count. On a GPU, `fobis build --mode tests-nvf-oac` runs the same 44 programs with the kernels on the device;
-`tests-nvf-omp` builds 41, run with `OMP_TARGET_OFFLOAD=MANDATORY bash scripts/run_tests.sh`.
+the count. On a GPU, `fobis build --mode tests-nvf-oac` runs the same 45 programs with the kernels on the device;
+`tests-nvf-omp` builds 42, run with `OMP_TARGET_OFFLOAD=MANDATORY bash scripts/run_tests.sh`.
 
 ```bash
 fobis rule --ex makecoverage-analysis   # coverage into docs/public/coverage.json, then scripts/check_docs.py

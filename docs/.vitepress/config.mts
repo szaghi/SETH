@@ -160,6 +160,7 @@ export default withMermaid({
           { text: 'H1 Sensors',                link: '/verification/hybrids/sensors' },
           { text: 'H2 Central fluxes',         link: '/verification/hybrids/central' },
           { text: 'H3 Hybrids in a solver',    link: '/verification/hybrids/harness' },
+          { text: 'H4 3-D sensors & KEEP-PE (AMOS)', link: '/verification/hybrids/amos3d' },
         ] },
         { text: 'Verification: Non-polynomial', collapsed: true, items: [
           { text: 'Overview',                  link: '/verification/nonpolynomial/' },

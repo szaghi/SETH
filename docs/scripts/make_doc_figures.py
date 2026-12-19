@@ -35,7 +35,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from figure_theme import THEMES, theme, themes  # noqa: E402
-from seth_palette import SCHEME_STYLE, SCHEME_STYLE_DARK  # noqa: E402
+from seth_palette import LINES_DARK, LINES_LIGHT, SCHEME_STYLE, SCHEME_STYLE_DARK  # noqa: E402
 
 DPI = 110
 # one colour and marker per scheme family, the same on every figure (seth_palette: the Neon Moegi identity)
@@ -1065,6 +1065,123 @@ class Figures:
         fig.tight_layout()
         self.save(fig, name)
 
+    def amos_3d(self) -> None:
+        """H4: 3-D curved sharp-IB TENO-5 + Ducros selectivity and 3-D KEEP-PE / hybrid convergence with AMOS."""
+        pal = LINES_DARK if self.dark else LINES_LIGHT
+        if self.has('amos-ib-sensors.dat', 'amos-ducros3d.dat'):
+            ib = self.load('amos-ib-sensors.dat')
+            du = self.load('amos-ducros3d.dat')
+            fig, axs = plt.subplots(1, 2, figsize=(11.2, 4.0))
+
+            ax = axs[0]
+            ax.semilogx(ib[:, 0], ib[:, 1], 'o-', color=pal[0], ms=3.2, lw=1.1, label='triaxial ellipsoid IB fluid ray')
+            ax.semilogx(ib[:, 0], ib[:, 2], 's--', color=pal[1], ms=3.0, lw=1.1, label='3-D Mach 4 boundary-layer ray')
+            ax.semilogx(ib[:, 0], ib[:, 3], '^-', color=pal[2], ms=3.4, lw=1.3, label='3-D Becker MHD shock ($M_f = 2.5$)')
+            ax.semilogx(ib[:, 0], ib[:, 4], 'D:', color=pal[3], ms=3.0, lw=1.1, label='solid/fluid jump across $\\phi = 0$')
+            ax.axhline(1.0, color='0.45', lw=0.7, ls=':')
+            ax.set_xlabel('ray sample spacing $\\Delta n$')
+            ax.set_ylabel('smoothness $s \\in [0, 1]$ ($s = 1$: smooth)')
+            ax.set_title('5-point wall-normal sensor (seth_sensor_teno_5)', fontsize=10)
+            ax.set_ylim(-0.05, 1.08)
+            ax.grid(alpha=0.3, which='both')
+            ax.legend(fontsize=7.2, loc='center left')
+
+            ax = axs[1]
+            ax.plot(du[:, 0], du[:, 1], '-', color=pal[1], lw=1.3, label='$\\psi$ on 3-D Mach 4 BL shear')
+            ax.plot(du[:, 0], du[:, 2], '--', color=pal[0], lw=1.3, label='$\\psi$ on 3-D tearing vorticity sheet')
+            ax.plot(du[:, 0], du[:, 4], '-', color=pal[2], lw=1.5, label='$\\psi$ on 3-D Becker shock ($M_f = 2.5$)')
+            ax.plot(du[:, 0], du[:, 3], ':', color=pal[3], lw=1.2, label='$\\phi = \\psi^2$ on 3-D Becker shock')
+            ax.axhline(0.2, color='0.45', lw=0.8, ls='--', label='threshold $\\psi_c = 0.2$')
+            ax.set_xlabel('normalised layer coordinate $\\xi / L_{\\mathrm{layer}}$')
+            ax.set_ylabel('Ducros response $\\phi, \\psi \\in [0, 1]$')
+            ax.set_title('3-D rotated Ducros shear-vs-shock selectivity', fontsize=10)
+            ax.set_ylim(-0.05, 1.08)
+            ax.grid(alpha=0.3)
+            ax.legend(fontsize=7.2, loc='center right')
+
+            fig.tight_layout()
+            self.save(fig, 'amos-ib-sensors')
+
+        if self.has('amos-keep3d.dat'):
+            rows = self.rows('amos-keep3d.dat')
+            div_d: dict[str, dict[int, float]] = defaultdict(dict)
+            evo_d: dict[str, dict[int, float]] = defaultdict(dict)
+            for kind, scheme, n_str, err_str in rows:
+                if kind == 'div':
+                    div_d[scheme][int(n_str)] = float(err_str)
+                else:
+                    evo_d[f'{kind}:{scheme}'][int(n_str)] = float(err_str)
+
+            fig, axs = plt.subplots(1, 2, figsize=(11.2, 4.1))
+            ax = axs[0]
+            k_styles = [
+                ('keep_pe2', 'o-', pal[0], 'KEEP-PE2 ($O(h^2)$)'),
+                ('keep_pe4', 's-', pal[1], 'KEEP-PE4 ($O(h^4)$)'),
+                ('keep_pe6', '^-', pal[2], 'KEEP-PE6 ($O(h^6)$)'),
+                ('keep_pe8_opt', 'D--', pal[3], 'KEEP-PE8-opt ($O(h^6)$)'),
+                ('keep_pe8', 'P-', '0.25', 'KEEP-PE8 ($O(h^8)$)'),
+            ]
+            for key, mk, col, lbl in k_styles:
+                if key in div_d:
+                    ns = sorted(div_d[key])
+                    ax.loglog(ns, [div_d[key][n] for n in ns], mk, color=col, ms=4.0, lw=1.2, label=lbl)
+            ax.set_xlabel('cells per direction $N$ ($N^3$ periodic 3-D grid)')
+            ax.set_ylabel('$L_\\infty(\\nabla_h\\!\\cdot\\mathbf{F} - \\nabla\\!\\cdot\\mathbf{F}_{\\mathrm{AMOS}})$')
+            ax.set_title('3-D KEEP-PE spatial flux-divergence convergence', fontsize=10)
+            ax.grid(alpha=0.3, which='both')
+            ax.legend(fontsize=7.2)
+
+            ax = axs[1]
+            e_styles = [
+                ('mms:keep_pe6', '^-', pal[2], '3-D Euler MMS: pure KEEP-PE6'),
+                ('mms:hyb_lcr', 'o--', pal[0], '3-D Euler MMS: KEEP-PE6 + TENO5 (LCR)'),
+                ('mms:hyb_teno', 's:', pal[1], '3-D Euler MMS: KEEP-PE6 + TENO5 (Fu MD)'),
+                ('adv:weno5_js', 'o-', STYLE['weno5_js'][0], '3-D advection: WENO5-JS'),
+                ('adv:teno5', 'v--', STYLE['teno5'][0], '3-D advection: TENO5'),
+                ('adv:teno6', 'D-', STYLE['teno6'][0], '3-D advection: TENO6'),
+            ]
+            for key, mk, col, lbl in e_styles:
+                if key in evo_d:
+                    ns = sorted(evo_d[key])
+                    ax.loglog(ns, [evo_d[key][n] for n in ns], mk, color=col, ms=3.8, lw=1.2, label=lbl)
+            ax.set_xlabel('cells per direction $N$ ($N^3$ periodic 3-D grid)')
+            ax.set_ylabel('$L_\\infty(\\rho - \\rho_{\\mathrm{AMOS}})$ at $t = 0.02$')
+            ax.set_title('3-D time-dependent Euler MMS & advection (SELAH + RUTH)', fontsize=10)
+            ax.grid(alpha=0.3, which='both')
+            ax.legend(fontsize=6.8)
+
+            fig.tight_layout()
+            self.save(fig, 'amos-keep3d')
+
+        if self.has('amos-hybrid3d-table.dat'):
+            trows = self.rows('amos-hybrid3d-table.dat')
+            body: list[list[str]] = []
+            names = {
+                'keep_pe2': '`seth_keep_pe2` (3-D divergence)',
+                'keep_pe4': '`seth_keep_pe4` (3-D divergence)',
+                'keep_pe6': '`seth_keep_pe6`',
+                'keep_pe8': '`seth_keep_pe8` (3-D divergence)',
+                'keep_pe8_opt': '`seth_keep_pe8_opt` (3-D divergence)',
+                'keep_pe6+teno5_lcr': '3-D Euler MMS: `seth_keep_pe6` + `seth_teno5_interp` (`seth_sensor_lcr`)',
+                'keep_pe6+teno5_fumd': '3-D Euler MMS: `seth_keep_pe6` + `seth_teno5_interp` (`seth_sensor_teno_eps` MD)',
+                'weno5_js': '3-D advection: `seth_weno5_js`',
+                'wenoz5': '3-D advection: `seth_wenoz5`',
+                'teno5': '3-D advection: `seth_teno5`',
+                'teno6': '3-D advection: `seth_teno6`',
+            }
+            for grp, nm, ord_s, err_s, a1, a2 in trows:
+                label_nm = ('3-D Euler MMS: pure `seth_keep_pe6`' if grp == 'euler_mms' and nm == 'keep_pe6'
+                            else names.get(nm, f'`{nm}`'))
+                if grp == 'keep_div':
+                    note_col = f'KE {fmt(float(a1))}, PE {fmt(float(a2))}'
+                elif grp == 'euler_mms':
+                    note_col = f'{a1} faces flagged, {a2} differing bits vs pure KEEP-PE6'
+                else:
+                    note_col = 'constant 3-D velocity $(1, 0.5, -0.5)$'
+                body.append([label_nm, f'{float(ord_s):.2f}', fmt(float(err_s)), note_col])
+            self.table('amos3d', ['3-D operator / run', 'Observed order', 'Finest $L_\\infty$ error', '3-D contract'],
+                       body)
+
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -1117,6 +1234,7 @@ def main() -> int:
                                              '$L_\\infty(D - u\')$'),
         'interpolation': lambda: f.convergence('interpolation', 'interpolation.dat',
                                                'whole-domain interpolation error, Henrick field', '$L_\\infty$'),
+        'amos-3d': f.amos_3d,
     }
     for th in themes(args.theme):
         f.dark = th == 'dark'

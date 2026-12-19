@@ -33,7 +33,7 @@
 <td><b>🛡️ Positivity near vacuum</b><br><sub><code>seth_positivity_euler</code>, the flux limiter of Hu, Adams &amp; Shu (2013) for the Euler equations in 1-D to 3-D: the blending factor in closed form, the largest that keeps density and pressure above their floors, on the host and on the GPU. <a href="https://szaghi.github.io/SETH/reference/limiters#positivity-limiter">Positivity limiter</a></sub></td>
 </tr>
 <tr>
-<td><b>🔬 Verification you can read</b><br><sub>Forty-four programs, also the test suite: orders at a point, at critical points and over whole domains, invariances, golden values, Sod, Lax, 123, Shu–Osher and the blast wave in a 1-D Euler harness, Burgers against its exact solution, spectral properties, the non-polynomial schemes in 1-D and 2-D; figures and animations on every case page. <a href="https://szaghi.github.io/SETH/verification/">Verification</a></sub></td>
+<td><b>🔬 Verification you can read</b><br><sub>Forty-five programs, also the test suite: orders at a point, at critical points and over whole domains, invariances, golden values, Sod, Lax, 123, Shu–Osher and the blast wave in a 1-D Euler harness, Burgers against its exact solution, spectral properties, the non-polynomial schemes in 1-D and 2-D, and 3-D sharp-IB sensors, KEEP-PE fluxes and hybrids; figures and animations on every case page. <a href="https://szaghi.github.io/SETH/verification/">Verification</a></sub></td>
 <td><b>🧰 Four compilers, CPU and GPU</b><br><sub>gfortran, nvfortran and ifx, debug and optimised, and LFortran; plus the OpenACC build on the GPU; built with FoBiS or fpm. Mutation runs caught all 76 planted defects they ran (November 2026). <a href="https://szaghi.github.io/SETH/guide/installation">Installation</a> · <a href="https://szaghi.github.io/SETH/verification/contracts/mutation">Mutation testing</a></sub></td>
 </tr>
 </table>
@@ -59,7 +59,7 @@
 git clone https://github.com/szaghi/SETH && cd SETH
 fobis fetch                                                   # PENF; FUNDAL, SELAH, RUTH and AMOS for the tests
 fobis build --mode static-gnu                                 # lib/gnu/static/libseth.a
-fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the 44 test programs
+fobis build --mode tests-gnu && bash scripts/run_tests.sh     # the 45 test programs
 ```
 
 or install the latest release in one line: the installer downloads it, builds the library with FoBiS (or fpm) and

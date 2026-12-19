@@ -5,7 +5,7 @@
 Every capability of SETH is backed by a verification case: a Fortran program in `src/tests/` that runs the kernels
 and asserts the result against something it shares no code with, such as an exact solution, a fine reference, a
 published number, a theorem or a frozen copy of ADAM's former code. The same programs are the test suite
-(`bash scripts/run_tests.sh` runs all 44 (41 in single precision), on six compiler builds and on the GPU), and with `SETH_VV_DIR` set they run every scheme on the report
+(`bash scripts/run_tests.sh` runs all 45 (42 in single precision), on six compiler builds and on the GPU), and with `SETH_VV_DIR` set they run every scheme on the report
 grids and write the data from which these pages are drawn (`scripts/run_vv.sh`). The figures are real SETH results
 and can be regenerated after any change of the kernels.
 
@@ -160,6 +160,8 @@ The pieces of a hybrid scheme: the sensors that choose the linear branch. [Group
 [<strong>Central fluxes</strong><span>KEEP-PE of order 2 to 8: kinetic energy and pressure equilibrium to round-off, ADAM's flux bitwise</span><em>physics, contract</em>](./hybrids/central)
 
 [![Sensors](/verification/sensors.png)<strong>Sensors</strong><span>four published sensors on Li, Chen & Ren's static tests (0.64 and 2.06 reproduced), at critical points, on scaled data, in flows with shocks, and against Ducros</span><em>physics</em>](./hybrids/sensors)
+
+[![3-D sensors & KEEP-PE](/verification/amos-keep3d.png)<strong>H4 3-D sensors & KEEP-PE (AMOS)</strong><span>curved sharp-IB TENO-5 rays, 3-D Ducros invariance and selectivity, 3-D KEEP-PE orders 2–8 and 3-D Euler MMS hybrid</span><em>physics, contract</em>](./hybrids/amos3d)
 
 </div>
 

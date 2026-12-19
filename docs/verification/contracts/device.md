@@ -16,7 +16,7 @@ E1 and [#9](https://github.com/szaghi/SETH/issues/9)); that build first prints w
 device, since an OpenMP runtime with no usable device falls back to the host silently (`OMP_TARGET_OFFLOAD=MANDATORY`
 makes it an error). The OpenMP-offload modes leave out the three comparisons with ADAM, host checks whose verbatim
 copies of ADAM's routines keep ADAM's `declare target` over named-constant tables, which an offload compiler rejects
-(as the R4P modes do): 41 programs, 41/41 on the RTX 4070 with nvfortran 26.9 (2026-12-19). `tests-amd-omp` not yet run: no amdflang on the maintainers' machines.
+(as the R4P modes do): 42 programs, 42/42 on the RTX 4070 with nvfortran 26.9 (2026-12-19). `tests-amd-omp` not yet run: no amdflang on the maintainers' machines.
 
 ## Setup
 
