@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.3.1] — 2026-12-19
+### Fixed
+- **install**: The interface-2 installer, which installs the bundled release tarball
+
+
 ## [0.3.0] — 2026-12-19
 ### Added
 - **nonpoly**: Generator of the non-polynomial constants, every one checked against the printed formula
