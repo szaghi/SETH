@@ -22,7 +22,7 @@
 
 | ID | Contract / Regression gate | Program / Script | Criterion | Measured result |
 |---|---|---|---|---|
-| [C1](./contracts/adam-equivalence) | Frozen ADAM bitwise equivalence | `seth_test_*_adam` | Bitwise match across WENO-JS, seam WENO-6, KEEP-PE6, Ducros | 3.1 M+ states, 0 differing bits |
+| [C1](./contracts/adam-equivalence) | Frozen ADAM bitwise equivalence | `seth_adam_reference`, `seth_test_central_adam`, `seth_test_weno6_point_adam` | Bitwise match across WENO-JS, seam WENO-6, KEEP-PE6, Ducros | 3.1 M+ states, 0 differing bits |
 | [C2](./contracts/properties) | Exactness, mirror, scaling & ENO | `seth_test_properties`, `seth_test_mirror` | Bitwise mirror & dyadic scaling; ENO across jumps; $v + C$ invariance | 0 failures across all builds |
 | [C3](./contracts/tables) | Exact rational coefficient tables | `scripts/gen_*.py --check`, `seth_test_tables` | Exact rational derivation cross-checked against literature & compiled rows | 0 findings |
 | [C4](./contracts/golden) | Pinned golden regression baselines | `seth_test_golden` | Bitwise/ULP match on deterministic binary stencils (`R8P` & `R4P`) | 14 336 pinned values, 0 failures |

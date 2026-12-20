@@ -6,7 +6,7 @@ import { withMermaid } from 'vitepress-plugin-mermaid'
 const apiSidebarFile = resolve(__dirname, '../api/_sidebar.json')
 const apiSidebar = existsSync(apiSidebarFile) ? JSON.parse(readFileSync(apiSidebarFile, 'utf-8')) : []
 
-export default withMermaid({
+const config = withMermaid({
   title: 'SETH',
   description: 'Smoothness-weighted ENO, TENO and Hybrids: high-order non-oscillatory reconstruction and interpolation for HPC',
   base: '/SETH/',
@@ -63,7 +63,7 @@ export default withMermaid({
       { text: 'Tutorial',     link: '/tutorial/' },
       { text: 'Cookbook',     link: '/cookbook/' },
       { text: 'Reference',    link: '/reference/' },
-      { text: 'Verification', link: '/verification/' },
+      { text: 'V&V',          link: '/verification/' },
       { text: 'API',          link: '/api/' },
       { text: 'GitHub',       link: 'https://github.com/szaghi/SETH' },
     ],
@@ -128,11 +128,17 @@ export default withMermaid({
           { text: 'Precision',           link: '/guide/precision' },
           { text: 'Performance',         link: '/guide/performance' },
         ] },
-        { text: 'Verification', collapsed: true, items: [
-          { text: 'Catalog',       link: '/verification/' },
-          { text: 'Test programs', link: '/verification/unit-tests' },
+        { text: 'V&V: Executive Ledger', collapsed: false, items: [
+          { text: 'Executive Ledger',          link: '/verification/' },
+          { text: 'Methodology & V&V Scope',   link: '/verification/methodology' },
+          { text: 'Test Programs',             link: '/verification/unit-tests' },
         ] },
-        { text: 'Verification: Accuracy', collapsed: true, items: [
+        { text: 'V&V: AMOS Oracles', collapsed: false, items: [
+          { text: 'AMOS Suite Overview',                 link: '/verification/amos' },
+          { text: 'AM1 Clenshaw BL/MHD, Seam & GPU',     link: '/verification/amos-clenshaw' },
+          { text: 'AM2 3-D Sensors, KEEP-PE & Shocks',   link: '/verification/hybrids/amos3d' },
+        ] },
+        { text: 'V&V: Internal — Accuracy', collapsed: true, items: [
           { text: 'Overview',                    link: '/verification/accuracy/' },
           { text: 'A1 Order of accuracy',        link: '/verification/accuracy/order-of-accuracy' },
           { text: 'A2 Critical points',          link: '/verification/accuracy/critical-points' },
@@ -140,7 +146,7 @@ export default withMermaid({
           { text: 'A4 Euler order of accuracy',  link: '/verification/accuracy/euler-order' },
           { text: 'A5 Centred WENO',             link: '/verification/accuracy/centred-weno' },
         ] },
-        { text: 'Verification: Shock capturing', collapsed: true, items: [
+        { text: 'V&V: Internal — Shocks', collapsed: true, items: [
           { text: 'Overview',                  link: '/verification/shocks/' },
           { text: 'S1 Sod',                    link: '/verification/shocks/sod' },
           { text: 'S2 Lax',                    link: '/verification/shocks/lax' },
@@ -150,19 +156,18 @@ export default withMermaid({
           { text: 'S6 Burgers',                link: '/verification/shocks/burgers' },
           { text: 'S7 Composite profile',      link: '/verification/shocks/advection' },
         ] },
-        { text: 'Verification: Spectral', collapsed: true, items: [
+        { text: 'V&V: Internal — Spectral', collapsed: true, items: [
           { text: 'Overview',                  link: '/verification/spectral/' },
           { text: 'F1 Linear backgrounds',     link: '/verification/spectral/linear-spectra' },
           { text: 'F2 Dispersion relation',    link: '/verification/spectral/adr' },
         ] },
-        { text: 'Verification: Hybrids', collapsed: true, items: [
+        { text: 'V&V: Internal — Hybrids', collapsed: true, items: [
           { text: 'Overview',                  link: '/verification/hybrids/' },
           { text: 'H1 Sensors',                link: '/verification/hybrids/sensors' },
           { text: 'H2 Central fluxes',         link: '/verification/hybrids/central' },
           { text: 'H3 Hybrids in a solver',    link: '/verification/hybrids/harness' },
-          { text: 'H4 3-D sensors & KEEP-PE (AMOS)', link: '/verification/hybrids/amos3d' },
         ] },
-        { text: 'Verification: Non-polynomial', collapsed: true, items: [
+        { text: 'V&V: Internal — Non-polynomial', collapsed: true, items: [
           { text: 'Overview',                  link: '/verification/nonpolynomial/' },
           { text: 'NP1 Flags',                 link: '/verification/nonpolynomial/flags' },
           { text: 'NP2 Detectors',             link: '/verification/nonpolynomial/detectors' },
@@ -174,7 +179,7 @@ export default withMermaid({
           { text: 'NP8 Length units',          link: '/verification/nonpolynomial/units' },
           { text: 'NP9 Two dimensions',        link: '/verification/nonpolynomial/two-d' },
         ] },
-        { text: 'Verification: Contracts', collapsed: true, items: [
+        { text: 'V&V: Contracts & Regression', collapsed: true, items: [
           { text: 'Overview',                  link: '/verification/contracts/' },
           { text: 'C1 Equivalence with ADAM',  link: '/verification/contracts/adam-equivalence' },
           { text: 'C2 Properties',             link: '/verification/contracts/properties' },
@@ -215,6 +220,9 @@ export default withMermaid({
     // es2020 target forces esbuild to down-level modern syntax (e.g. the
     // destructuring mermaid 11.16+ emits), which it refuses to do and the build
     // dies. es2022 needs no lowering and is within VitePress's browser floor.
+    esbuild: {
+      target: 'es2022',
+    },
     build: {
       target: 'es2022',
     },
@@ -223,10 +231,16 @@ export default withMermaid({
     // covers the CJS dependencies vitepress-plugin-mermaid does not list (fastdom since mermaid 11.17), which leave
     // a white dev page otherwise.
     optimizeDeps: {
-      include: ['mermaid'],
+      include: ['mermaid', 'fastdom', 'cytoscape-fcose'],
       esbuildOptions: {
         target: 'es2022',
       },
     },
   },
 })
+
+if (config.vite?.optimizeDeps?.include) {
+  config.vite.optimizeDeps.include = config.vite.optimizeDeps.include.filter((d) => d !== 'debug')
+}
+
+export default config

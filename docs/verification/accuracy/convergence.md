@@ -42,6 +42,11 @@ Observed orders on the finest pair above round-off (the last report run):
 
 <!--@include: ../_tables/interpolation-orders.md-->
 
+Multi-grid log-log OLS observed orders $\hat{p} \pm \sigma_{\hat{p}}$, asymptotic ratios $R_{\mathrm{asymp}}$,
+finest-plateau $L_\infty$ errors, and round-off floors (`vv_metrics.py`):
+
+<!--@include: ../_tables/convergence-vv.md-->
+
 ## Findings
 
 - WENO-Z with $p = 2$ and TENO keep their order over the whole domain, critical points included. WENO-JS falls to

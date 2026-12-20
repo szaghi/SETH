@@ -61,6 +61,11 @@ interpolation path); inset: the contact.*
 
 <!--@include: ../_tables/sod.md-->
 
+4-grid ($N \in \{200, 400, 800, 1600\}$, $r = 2$) reference-free Solution Verification (Roache 1998 $\mathrm{GCI}_{21}$,
+$F_s = 1.25$) audited *a posteriori* against exact Riemann $L_1(1600)$ ([Methodology](../methodology)):
+
+<!--@include: ../_tables/sod-solvv.md-->
+
 ![L1 convergence of the shock tubes](/verification/riemann-convergence.png)
 
 *$L_1(\rho)$ from 100 to 1600 cells on the three shock tubes (dashed: interpolation path).*

@@ -45,6 +45,11 @@ scripts/run_vv.sh --only seth_vv_euler_order
 
 <!--@include: ../_tables/euler-order.md-->
 
+Multi-grid log-log OLS observed orders $\hat{p} \pm \sigma_{\hat{p}}$, asymptotic ratios $R_{\mathrm{asymp}}$,
+finest-plateau $L_1(\rho)$ errors, and round-off floors (`vv_metrics.py`):
+
+<!--@include: ../_tables/euler-order-vv.md-->
+
 ## Findings
 
 - Both paths reach the design order through the complete solver: WENO-Z5 and TENO5 at 5.00, TENO6 at 6.00, on the

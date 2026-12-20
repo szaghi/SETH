@@ -1,26 +1,40 @@
-# Verification
+# V&V Executive Ledger
 
 <SethTrust />
 
-Every capability of SETH is backed by a verification case: a Fortran program in `src/tests/` that runs the kernels
-and asserts the result against something it shares no code with, such as an exact solution, a fine reference, a
-published number, a theorem or a frozen copy of ADAM's former code. The same programs are the test suite
-(`bash scripts/run_tests.sh` runs all 45 (42 in single precision), on six compiler builds and on the GPU), and with `SETH_VV_DIR` set they run every scheme on the report
-grids and write the data from which these pages are drawn (`scripts/run_vv.sh`). The figures are real SETH results
-and can be regenerated after any change of the kernels.
+SETH's Verification & Validation documentation is organized around two orthogonal separations so every measurement can
+be audited at first glance ([Methodology & V&V Scope](./methodology)):
 
-The cases that advance a solution in time take the time integrator from [SELAH](https://szaghi.github.io/SELAH/),
-never a hand-written step: the SSP-RK3 of these pages is SELAH's SSP(3,3) (`SCHEME_SSP_33`, in its two-register
-Shu–Osher form), driven stage by stage around SETH's residuals. SETH is a source of space operators, SELAH of the
-time operators (SELAH issue #2).
+1. **Oracle provenance — External `AMOS` Oracles vs Internal Suite:**
+   - **[V&V: AMOS Oracles](./amos) (`AM1`, `AM2` / `H4`)** cross-verify SETH's 1-D/3-D reconstructions, interpolations,
+     AMR 2:1 seam WENO-6, curved sharp-IB TENO-5 probes, 3-D $\mathrm{SO}(3)$ Ducros sensors, 3-D KEEP-PE fluxes, and
+     hybrid solvers against an independent multi-physics reference library ([AMOS](https://github.com/szaghi/AMOS)),
+     time integrator ([SELAH](https://szaghi.github.io/SELAH/)), and Riemann library ([RUTH](https://github.com/szaghi/RUTH)).
+   - **V&V: Internal Suite (`A1`–`A5`, `S1`–`S7`, `F1`–`F2`, `H1`–`H3`, `NP1`–`NP9`)** verifies all 38 face kernels,
+     sensors, central fluxes, and non-polynomial composites on standalone analytical waveforms, critical points,
+     exact Riemann tubes, Burgers shock formation, and Fourier dispersion relations.
+2. **V&V epistemology — Code Verification vs Solution Verification vs Validation vs Contracts:**
+   - **Code Verification** measures exact discretization error $E(h) = \|u_h - u_{\mathrm{exact}}\|$, multi-grid
+     least-squares order $\hat{p} \pm \sigma_{\hat{p}}$, asymptotic consistency $R_{\mathrm{asymp}} \to 1$, and clearance
+     above $U_{\mathrm{ref}} + U_{\mathrm{ro}}(h)$ (`vv_metrics.py`).
+   - **Solution Verification** withholds $u_{\mathrm{exact}}$ and quantifies fine-grid shock-capturing discretization
+     uncertainty via Roache's 4-grid Grid Convergence Index $\mathrm{GCI}_{21}$ ($F_s = 1.25$).
+   - **Physical Validation** (comparing continuum turbulence/transport closures against experimental uncertainty
+     $U_{\mathrm{exp}}$) belongs to full PDE solvers (`ADAM`), never to pure face operators ([scope matrix](./methodology)).
+   - **[Software Contracts & Regression](./contracts/) (`C1`–`C7`)** enforce frozen `ADAM` bitwise parity, mirrors,
+     dyadic scaling, exact rational tables, 14 336 golden values, host-vs-GPU bit parity, 72 / 72 mutation kill rate,
+     and positivity bounds.
 
-Each card names what its page verifies. Every page has the same sections: case and scope, models and numerics with
-links to the code, initial and boundary conditions, the program and how to run it, results, findings. The tag of a
-card says what kind of check it is:
+The same 45 Fortran programs in `src/tests/` (`bash scripts/run_tests.sh`, 42 in single precision) run the test suite
+and, with `SETH_VV_DIR` set (`scripts/run_vv.sh`), generate every table and figure below via `docs/scripts/vv_metrics.py`
+and `docs/scripts/make_doc_figures.py`. Time integration uses [SELAH](https://szaghi.github.io/SELAH/)'s `SCHEME_SSP_33`
+in two-register Shu–Osher form.
 
-- **physics**: a run against an exact or reference solution, an order of accuracy, a spectral property;
-- **contract**: a bitwise identity, an equivalence with ADAM, a coefficient table re-derived, a regression baseline,
-  host–device agreement, the suite's own power to detect defects.
+## Quantitative Order & Uncertainty Dashboard
+
+![Executive V&V ledger comparing observed minus design order and uncertainty across AMOS external oracles and internal verification families, alongside finest errors and Roache GCI against measurement floors](/verification/vv-ledger.png)
+
+<!--@include: ./_tables/vv-ledger.md-->
 
 <div class="seth-casts">
 <figure class="seth-cast" style="--ar: 2.25">
@@ -96,7 +110,20 @@ The findings that change how the kernels should be used, each documented on its 
   smooth flow: behind the shock of configuration 3, 17–28 times TENO5's local extrema and up to 2.6 times its rms
   ripple, about $5\cdot10^{-4}$ in density ([NP9](./nonpolynomial/two-d)).
 
-## Accuracy
+## External-Oracle Verification (`AMOS`)
+
+Independent multi-physics verification against [AMOS](https://github.com/szaghi/AMOS), [SELAH](https://szaghi.github.io/SELAH/),
+and [RUTH](https://github.com/szaghi/RUTH). [Pillar overview](./amos).
+
+<div class="seth-gallery seth-catalog">
+
+[![AM1 Clenshaw BL/MHD and AMR seam WENO6](/verification/amos-clenshaw.png)<strong>AM1 Clenshaw BL/MHD, GL4 Quadrature, AMR Seam & Dual-GPU</strong><span>all s ≥ 2 reconstructions and interpolations on Clenshaw supersonic BL and tearing MHD, GL4 O(h^8) ceiling vs Richardson GL4, 2:1 AMR seam WENO-6 orders 6/5/4, 30 720/30 720 bitwise GPU parity</span><em>AMOS · Code VV</em>](./amos-clenshaw)
+
+[![AM2 3-D sensors, KEEP-PE and Becker shock](/verification/amos-keep3d.png)<strong>AM2 3-D Sensors, KEEP-PE, Euler Hybrid & Becker Shock (H4)</strong><span>curved sharp-IB wall-normal TENO-5 probes, 3-D SO(3) Ducros selectivity, 3-D KEEP-PE orders 2–8, 3-D Euler MMS hybrid, and 4-grid Becker shock Roache GCI</span><em>AMOS · Code & Solution VV</em>](./hybrids/amos3d)
+
+</div>
+
+## Internal Suite — Accuracy
 
 The design order on smooth data, at critical points and over whole domains, for the reconstructions and the
 interpolations, and inside a complete Euler solver. [Group page](./accuracy/).

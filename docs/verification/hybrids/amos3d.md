@@ -1,8 +1,8 @@
-# 3-D sensors, KEEP-PE and hybrids with AMOS
+# AM2 3-D sensors, KEEP-PE, hybrids & Becker shock GCI with AMOS
 
-| ID | Group | Type | Backends | Figure | Program |
+| ID | Pillar | Regime | Oracle | Backends | Program |
 |---|---|---|---|---|---|
-| H4 | Hybrids | P, contract | CPU (gfortran, nvfortran, ifx, LFortran), R4P, device (OpenACC, OpenMP offload) | yes | `seth_vv_amos` |
+| AM2 (`H4`) | AMOS Oracles | Code Verification + Solution Verification (Roache GCI) | `AMOS` curved-IB NS, rotated 3-D BL, tearing & Becker MHD, 3-D Euler MMS + `SELAH` + `RUTH` | CPU (`gfortran`, `nvfortran`, `ifx`, `LFortran`), `R4P`, GPU (`OpenACC`, `OpenMP offload`) | `seth_vv_amos` |
 
 ## Case and scope
 
@@ -25,8 +25,11 @@ eigensystems from [RUTH](https://github.com/szaghi/RUTH) ([issue #14](https://gi
    `seth_keep_pe2`, `seth_keep_pe4`, `seth_keep_pe6`, `seth_keep_pe8` and `seth_keep_pe8_opt` on periodic 3-D grids,
    3-D discrete kinetic-energy conservation and 100:1 pressure equilibrium, sixth-order 3-D Euler MMS evolution of the
    `seth_keep_pe6` + `seth_teno5_interp` hybrid driven by `seth_sensor_lcr` and `seth_sensor_teno_eps`
-   (`SETH_SENSOR_TENO_EPS_MD`), active shock-capturing 3-D spherical blast conservation and positivity, and 3-D
-   constant-velocity upwind advection (`seth_weno5_js`, `seth_wenoz5`, `seth_teno5`, `seth_teno6`).
+   (`SETH_SENSOR_TENO_EPS_MD`), active shock-capturing 3-D spherical blast conservation and positivity, 3-D
+   constant-velocity upwind advection (`seth_weno5_js`, `seth_wenoz5`, `seth_teno5`, `seth_teno6`), and **4-grid
+   ($N \in \{40, 80, 160, 320\}$, $r = 2$) reference-free Solution Verification (Roache 1998 $\mathrm{GCI}_{21}$)** on
+   Mach-2.5 visco-resistive Becker MHD shock-pair capture audited *a posteriori* against exact `AMOS` 4-pt GL cell
+   averages.
 
 ## Models and numerics
 
