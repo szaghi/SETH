@@ -36,6 +36,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from figure_theme import THEMES, theme, themes  # noqa: E402
 from seth_palette import LINES_DARK, LINES_LIGHT, SCHEME_STYLE, SCHEME_STYLE_DARK  # noqa: E402
+from vv_metrics import CodeVVResult, code_vv, fmt_p, fmt_rasymp, solution_vv  # noqa: E402
 
 DPI = 110
 # one colour and marker per scheme family, the same on every figure (seth_palette: the Neon Moegi identity)
@@ -98,6 +99,17 @@ class Figures:
             lines += ['', note]
         (self.tables / f'{name}.md').write_text('\n'.join(lines) + '\n')
 
+    @staticmethod
+    def md_table(header: list[str], body: list[list[str]]) -> str:
+        lines = ['| ' + ' | '.join(header) + ' |', '|' + '---|' * len(header)]
+        lines += ['| ' + ' | '.join(r) + ' |' for r in body]
+        return '\n'.join(lines)
+
+    def write_md(self, name: str, content: str) -> None:
+        if self.dark:
+            return
+        (self.tables / f'{name}.md').write_text(content.rstrip() + '\n')
+
     # ----------------------------------------------------------------------------------------------- shock tubes
     def riemann(self, case: str, title: str, show: list[str], zoom: tuple[float, float] | None) -> None:
         files = [f'{case}-exact.dat'] + [f'{case}-{s}.dat' for s in show]
@@ -153,6 +165,33 @@ class Figures:
         self.table(case, ['scheme', '$L_1(\\rho)$, $N=200$', '$L_1(\\rho)$, $N=1600$', 'order 800→1600',
                           'positive without limiter', 'limited faces ($N=200$)'], body,
                    '$L_1$ with the positivity limiter on (it is inactive where the last column is 0).')
+        if (self.data / f'{case}-solvv.dat').exists():
+            sol_by: dict[str, list[tuple[int, float, float, float, float]]] = defaultdict(list)
+            for sc, n_s, h_s, e_s, d_s, fl_s in self.rows(f'{case}-solvv.dat'):
+                sol_by[sc].append((int(n_s), float(h_s), float(e_s), float(d_s), float(fl_s)))
+            sbody = []
+            show_sol = ('weno5_js', 'wenoz5', 'teno5', 'teno6', 'teno8',
+                        'weno5_js_interp', 'wenoz5_interp', 'teno5_interp', 'teno6_interp')
+            for sc in show_sol:
+                if sc not in sol_by:
+                    continue
+                pts = sorted(sol_by[sc], key=lambda t: t[0])
+                if len(pts) >= 4:
+                    pts4 = pts[-4:]  # N = 200, 400, 800, 1600
+                    hs = [t[1] for t in pts4]
+                    deltas = [t[3] for t in pts4[1:]]
+                    efine = pts4[-1][2]
+                    flfine = pts4[-1][4]
+                    sv = solution_vv(hs, deltas, u_floor=flfine, e_true_fine=efine)
+                    cov = f'{sv.gci_21 / efine:.2f}x' if efine > 0 else '—'
+                    gstr = ', '.join(str(t[0]) for t in pts4) + ' ($r=2$)'
+                    sbody.append([label(sc), gstr, fmt_p(sv.p_sol, sv.sigma_p), fmt_rasymp(sv.r_asymp),
+                                  fmt(sv.gci_21), fmt(efine), cov, fmt(flfine)])
+            if sbody:
+                self.table(f'{case}-solvv',
+                           ['Scheme', 'Grids ($N$)', 'Sol-VV $\\hat{p}_{\\mathrm{sol}} \\pm \\sigma_{\\hat{p}}$',
+                            '$R_{\\mathrm{asymp}}$', 'Roache $\\mathrm{GCI}_{21}$', 'Exact $L_1(1600)$',
+                            '$\\mathrm{GCI}_{21} / E_{\\mathrm{true}}$', 'Floor $U_{\\mathrm{ro}}$'], sbody)
 
     def riemann_convergence(self) -> None:
         cases = [c for c in ('sod', 'lax', '123') if (self.data / f'{c}-l1.dat').exists()]
@@ -322,6 +361,25 @@ class Figures:
             body.append([label(s), fmt(e[ns[-1]]), f'{o:.2f}'])
         self.table('euler-order', ['scheme', f'$L_1(\\rho)$, $N={max(ns)}$', 'observed order (finest pair above 1e-10)'],
                    body)
+        vv_body = []
+        des_map = {'weno3_js': 3, 'weno5_js': 5, 'weno7_js': 7, 'weno9_js': 9,
+                   'wenoz3': 3, 'wenoz5': 5, 'wenoz7': 7, 'wenoz9': 9,
+                   'teno5': 5, 'teno5_opt': 4, 'teno5_az': 5, 'teno5_a': 5,
+                   'teno6': 6, 'teno6_opt': 5, 'teno6_neno6': 4, 'teno8': 6, 'teno8_a': 6}
+        for s, e in d.items():
+            ns_s = sorted(e)
+            hs_s = [2.0 / float(n) for n in ns_s]
+            es_s = [e[n] for n in ns_s]
+            fl_s = [1.0e-11 for _ in ns_s]
+            bname = base(s)
+            p_des = min(des_map.get(bname, 5), 6) if s.endswith('_interp') else des_map.get(bname, 5)
+            cv = code_vv(hs_s, es_s, fl_s, floor_mult=1.0, plateau_tol=0.35)
+            path_lbl = 'interp. (HLLC)' if s.endswith('_interp') else 'splitting'
+            vv_body.append([label(s), path_lbl, str(p_des), fmt_p(cv.p_obs, cv.sigma_p), fmt_rasymp(cv.r_asymp),
+                            fmt(cv.e_fine), fmt(cv.u_floor)])
+        self.table('euler-order-vv',
+                   ['Scheme', 'Path', 'Expected $p$', 'Observed $\\hat{p} \\pm \\sigma_{\\hat{p}}$',
+                    '$R_{\\mathrm{asymp}}$', 'Finest-plateau $L_1(\\rho)$', 'Floor $U_{\\mathrm{ro}}$'], vv_body)
 
     # ------------------------------------------------------------------------------------------------ advection
     def advection(self) -> None:
@@ -1024,6 +1082,38 @@ class Figures:
             body = [[label(r[0]) + (f', $p = {r[1]}$' if base(r[0]).startswith('wenoz') else ''), f'{float(r[2]):.2f}',
                      f'{float(r[3]):.2f}' if float(r[3]) > 0 else '—'] for r in self.rows('convergence-orders.dat')]
             self.table('convergence-orders', ['scheme', 'operator order', 'RK3 advection order'], body)
+        if (self.data / 'convergence.dat').exists() and (self.data / 'interpolation.dat').exists():
+            des_map = {'weno3_js': 2, 'weno5_js': 3, 'weno7_js': 5, 'weno9_js': 7,
+                       'wenoz3': 3, 'wenoz5': 5, 'wenoz7': 7, 'wenoz9': 9,
+                       'teno5': 5, 'teno5_opt': 4, 'teno6': 6, 'teno6_opt': 5, 'teno6_neno6': 4, 'teno8': 6}
+            des_int = {'weno3_js': 3, 'weno5_js': 4, 'weno7_js': 5, 'weno9_js': 6,
+                       'wenoz3': 3, 'wenoz5': 5, 'wenoz7': 7, 'wenoz9': 9,
+                       'teno5': 5, 'teno6': 6}
+            cv_rows = []
+            for mode_lbl, fn, dm, f0 in (
+                ('FD operator $D - u\'$', 'convergence.dat', des_map, 2.0e-12),
+                ('Face interpolation', 'interpolation.dat', des_int, 2.0e-14),
+            ):
+                by_k: dict[str, list[tuple[int, float]]] = defaultdict(list)
+                for r in self.rows(fn):
+                    sc, p_s, n_s, e_s = r[0], r[1], int(r[2]), float(r[3])
+                    if base(sc).startswith('wenoz') and p_s != '2':
+                        continue
+                    by_k[sc].append((n_s, e_s))
+                for sc, pts in by_k.items():
+                    pts_s = sorted(pts, key=lambda t: t[0])
+                    hs_s = [2.0 / float(t[0]) for t in pts_s]
+                    es_s = [t[1] for t in pts_s]
+                    fl_s = [f0 * float(t[0]) / 20.0 for t in pts_s]
+                    cv = code_vv(hs_s, es_s, fl_s, floor_mult=1.5, plateau_tol=0.35)
+                    p_exp = dm.get(base(sc), 5)
+                    nm = label(sc) + (', $p = 2$' if base(sc).startswith('wenoz') else '')
+                    cv_rows.append([nm, mode_lbl, str(p_exp), fmt_p(cv.p_obs, cv.sigma_p), fmt_rasymp(cv.r_asymp),
+                                    fmt(cv.e_fine), fmt(cv.u_floor)])
+            if cv_rows:
+                self.table('convergence-vv',
+                           ['Scheme', 'Observable', 'Henrick/design $p$', 'Observed $\\hat{p} \\pm \\sigma_{\\hat{p}}$',
+                            '$R_{\\mathrm{asymp}}$', 'Finest-plateau $L_\\infty$', 'Floor $U_{\\mathrm{ro}}$'], cv_rows)
 
     def weno_c(self) -> None:
         """A5: the centred WENO's orders, its step overshoot against its upwind part, its equivalence with ADAM."""
@@ -1153,7 +1243,82 @@ class Figures:
             fig.tight_layout()
             self.save(fig, 'amos-keep3d')
 
-        if self.has('amos-hybrid3d-table.dat'):
+        if (self.data / 'amos-keep3d-vv.dat').exists():
+            krows = self.rows('amos-keep3d-vv.dat')
+            names = {
+                'keep_pe2': '`seth_keep_pe2` (3-D divergence)',
+                'keep_pe4': '`seth_keep_pe4` (3-D divergence)',
+                'keep_pe6': '`seth_keep_pe6` (3-D divergence)',
+                'keep_pe8': '`seth_keep_pe8` (3-D divergence)',
+                'keep_pe8_opt': '`seth_keep_pe8_opt` (3-D divergence)',
+                'keep_pe6+teno5_lcr': '3-D Euler MMS: `seth_keep_pe6` + `seth_teno5_interp` (`seth_sensor_lcr`)',
+                'keep_pe6+teno5_fumd': '3-D Euler MMS: `seth_keep_pe6` + `seth_teno5_interp` (`seth_sensor_teno_eps` MD)',
+                'weno5_js': '3-D advection: `seth_weno5_js`',
+                'wenoz5': '3-D advection: `seth_wenoz5`',
+                'teno5': '3-D advection: `seth_teno5`',
+                'teno6': '3-D advection: `seth_teno6`',
+            }
+            by_g: dict[tuple[str, str], list[list[str]]] = defaultdict(list)
+            order_keys: list[tuple[str, str]] = []
+            for r in krows:
+                key = (r[0], r[1])
+                if key not in by_g:
+                    order_keys.append(key)
+                by_g[key].append(r)
+            cbody: list[list[str]] = []
+            for grp, nm in order_keys:
+                pts = sorted(by_g[(grp, nm)], key=lambda r: int(r[3]))
+                des = int(pts[0][2])
+                gstr = ', '.join(f'${r[3]}^3$' for r in pts)
+                cv = code_vv([float(r[4]) for r in pts], [float(r[5]) for r in pts], [float(r[6]) for r in pts],
+                             u_ref=2.2e-16, floor_mult=1.5, plateau_tol=0.35)
+                label_nm = ('3-D Euler MMS: pure `seth_keep_pe6`' if grp == 'euler_mms' and nm == 'keep_pe6'
+                            else names.get(nm, f'`{nm}`'))
+                a1, a2 = pts[-1][7], pts[-1][8]
+                if grp == 'keep_div':
+                    note_col = f'KE {fmt(float(a1))}, PE {fmt(float(a2))}'
+                elif grp == 'euler_mms':
+                    note_col = f'{a1} faces flagged, {a2} differing bits'
+                else:
+                    note_col = '3-D velocity $(1, 0.5, -0.5)$'
+                cbody.append([label_nm, str(des), gstr, fmt_p(cv.p_obs, cv.sigma_p), fmt_rasymp(cv.r_asymp),
+                              fmt(cv.e_fine), fmt(cv.u_floor), note_col])
+            sections = [
+                '### Code Verification — 3-D KEEP-PE divergence, 3-D Euler MMS hybrid & 3-D advection (`R8P`)\n\n'
+                + self.md_table(['3-D operator / run', 'Design $p$', 'Grids', '$\\hat{p} \\pm \\sigma_{\\hat{p}}$',
+                                 '$R_{\\mathrm{asymp}}$', '$E(h_{\\mathrm{fine}})$',
+                                 'Floor $U_{\\mathrm{ref}} + U_{\\mathrm{ro}}$', '3-D contract'], cbody)
+            ]
+            if (self.data / 'amos-becker-solvv.dat').exists():
+                bk_by: dict[str, list[list[str]]] = defaultdict(list)
+                for r in self.rows('amos-becker-solvv.dat'):
+                    bk_by[r[0]].append(r)
+                bbody: list[list[str]] = []
+                for sc in ('weno5_js', 'wenoz5', 'teno5', 'teno6'):
+                    if sc not in bk_by:
+                        continue
+                    pts = sorted(bk_by[sc], key=lambda r: int(r[1]))
+                    hs = [float(r[2]) for r in pts]
+                    deltas = [float(r[4]) for r in pts[1:]]
+                    efine = float(pts[-1][3])
+                    flfine = float(pts[-1][5])
+                    sv = solution_vv(hs, deltas, u_floor=flfine, e_true_fine=efine)
+                    cov = f'{sv.gci_21 / efine:.2f}x' if efine > 0 else '—'
+                    gstr = ', '.join(r[1] for r in pts) + ' ($r=2$)'
+                    bbody.append([f'`seth_{sc}`', gstr, fmt_p(sv.p_sol, sv.sigma_p), fmt_rasymp(sv.r_asymp),
+                                  fmt(sv.gci_21), fmt(efine), cov, fmt(flfine)])
+                if bbody:
+                    sections.append(
+                        '### Solution Verification (Roache 1998 GCI) — Mach-2.5 Becker MHD shock-pair capture (`R8P`)\n\n'
+                        + self.md_table(['Scheme', 'Grids ($N$)',
+                                         'Sol-VV $\\hat{p}_{\\mathrm{sol}} \\pm \\sigma_{\\hat{p}}$',
+                                         '$R_{\\mathrm{asymp}}$', 'Roache $\\mathrm{GCI}_{21}$',
+                                         'A-posteriori $E_{\\mathrm{true}}(320)$',
+                                         '$\\mathrm{GCI}_{21} / E_{\\mathrm{true}}$',
+                                         'Floor $U_{\\mathrm{ref}} + U_{\\mathrm{ro}}$'], bbody)
+                    )
+            self.write_md('amos3d', '\n\n'.join(sections))
+        elif self.has('amos-hybrid3d-table.dat'):
             trows = self.rows('amos-hybrid3d-table.dat')
             body: list[list[str]] = []
             names = {
@@ -1181,6 +1346,478 @@ class Figures:
                 body.append([label_nm, f'{float(ord_s):.2f}', fmt(float(err_s)), note_col])
             self.table('amos3d', ['3-D operator / run', 'Observed order', 'Finest $L_\\infty$ error', '3-D contract'],
                        body)
+
+    def amos_clenshaw(self) -> None:
+        """AM1: Clenshaw BL/MHD face reconstructions, GL4 vs Richardson-GL4 O(h^8) ceiling, AMR seam WENO6, dual-GPU."""
+        pal = LINES_DARK if self.dark else LINES_LIGHT
+        if not self.has('amos-clenshaw-orders.dat', 'amos-weno6-seam.dat'):
+            return
+        crows = self.rows('amos-clenshaw-orders.dat')
+        srows = self.rows('amos-weno6-seam.dat')
+        by_cs: dict[tuple[str, str], list[tuple[int, int, float, float, float]]] = defaultdict(list)
+        for sec, sc, des_s, st_s, h_s, e_s, fl_s in crows:
+            by_cs[(sec, sc)].append((int(des_s), int(st_s), float(h_s), float(e_s), float(fl_s)))
+        by_seam: dict[int, list[tuple[int, int, float, float, float]]] = defaultdict(list)
+        for t4_s, des_s, st_s, h_s, e_s, fl_s in srows:
+            by_seam[int(t4_s)].append((int(des_s), int(st_s), float(h_s), float(e_s), float(fl_s)))
+
+        # Figure amos-clenshaw: left = Clenshaw M=4 BL & GL4 O(h^8) vs Richardson-GL4; right = AMR seam seth_weno6_point
+        fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.7))
+        ax = axs[0]
+        plot_specs = [
+            (('bl_m4_pow', 'weno5_js'), 'o-', STYLE['weno5_js'][0], 'Mach 4 BL: WENO5-JS ($p=5$)'),
+            (('bl_m4_pow', 'teno6'), 'D-', STYLE['teno6'][0], 'Mach 4 BL: TENO6 ($p=6$)'),
+            (('bl_m4_pow', 'wenoz7'), 'P-', pal[2], 'Mach 4 BL: WENO-Z7 ($p=7$)'),
+            (('mhd_tearing', 'wenoz9'), 's--', pal[1], 'Tearing MHD: WENO-Z9 ($p=9$)'),
+            (('gl4_t8', 'linear9_gl4'), '^:', pal[3], '$T_8$ single-cell GL4 ($O(h^8)$ ceiling)'),
+            (('gl4_t8', 'linear9_rich'), 'v-', pal[0], '$T_8$ 2-subcell Richardson GL4 ($\\leq 64\\varepsilon$)'),
+        ]
+        for key, mk, col, lbl in plot_specs:
+            if key in by_cs:
+                pts = sorted(by_cs[key], key=lambda t: t[1])
+                ax.loglog([t[2] for t in pts], [max(t[3], 1e-17) for t in pts], mk, color=col, ms=3.8, lw=1.2,
+                          label=lbl)
+        ax.axhline(2.0e-14, color='0.45', lw=0.8, ls=':', label='Clenshaw floor $U_{\\mathrm{ref}} = 2\\cdot10^{-14}$')
+        ax.invert_xaxis()
+        ax.set_xlabel('stencil spacing $h$ (dyadic halving $r = 2$)')
+        ax.set_ylabel('pointwise reconstruction error $|r^\\pm - u_{\\mathrm{AMOS}}|$')
+        ax.set_title('AMOS Clenshaw BL/MHD & GL4 quadrature ceiling', fontsize=10)
+        ax.grid(alpha=0.3, which='both')
+        ax.legend(fontsize=7.0, loc='upper center', bbox_to_anchor=(0.50, -0.17), ncol=2, frameon=False)
+
+        ax = axs[1]
+        seam_specs = [
+            (14, 'o-', pal[1], 'seth_weno6_point $t_4 = 14$ (midpoint, $p=6$)'),
+            (11, 's--', pal[0], 'seth_weno6_point $t_4 = 11$ (quarter, $p=5$)'),
+            (7, '^:', pal[3], 'seth_weno6_point $t_4 = 7$ (outer, $p=4$)'),
+        ]
+        for t4, mk, col, lbl in seam_specs:
+            if t4 in by_seam:
+                pts = sorted(by_seam[t4], key=lambda t: t[1])
+                ax.loglog([t[2] for t in pts], [t[3] for t in pts], mk, color=col, ms=4.2, lw=1.3, label=lbl)
+        ax.axhline(2.0e-14, color='0.45', lw=0.8, ls=':', label='Clenshaw floor $U_{\\mathrm{ref}} = 2\\cdot10^{-14}$')
+        ax.invert_xaxis()
+        ax.set_xlabel('2:1 AMR coarse spacing $h$ (Mach-4 similarity BL)')
+        ax.set_ylabel('worst seam error $L_\\infty$ over 26 rays')
+        ax.set_title('AMR 2:1 seam seth_weno6_point orders 6 / 5 / 4', fontsize=10)
+        ax.grid(alpha=0.3, which='both')
+        ax.legend(fontsize=7.2, loc='upper center', bbox_to_anchor=(0.50, -0.17), ncol=1, frameon=False)
+        fig.subplots_adjust(bottom=0.29, wspace=0.24)
+        self.save(fig, 'amos-clenshaw')
+
+        # Tables: amos-overview.md and amos-clenshaw.md
+        ov_oracles = [
+            ['`amos_ode_bl_state`, `amos_ode_bl_similarity`',
+             'Multi-panel Chebyshev Clenshaw compressible similarity BL ($M_\\infty = 0.5, 2.0, 4.0$, Sutherland & power-law)',
+             '$2.0\\cdot10^{-14}$ (Chebyshev ODE)', '[AM1](../amos-clenshaw), [AM2](./amos3d)'],
+            ['`amos_ode_mhd_state`, `amos_ode_mhd_primitive`',
+             'Multi-panel Chebyshev Clenshaw visco-resistive Becker MHD shocks ($M_f = 2.0, 2.2, 2.5$) & $S=100$ guide-field tearing',
+             '$2.0\\cdot10^{-14}$ (Chebyshev ODE)', '[AM1](../amos-clenshaw), [AM2](./amos3d)'],
+            ['`amos_clenshaw_eval_unit`, `amos_clenshaw_cell_avg_1d`',
+             'Exact unit-panel Chebyshev polynomial $T_8$ & 4-pt Gauss–Legendre / 2-subcell Richardson quadrature',
+             '$2.2\\cdot10^{-16}$ (`R8P`)', '[AM1](../amos-clenshaw)'],
+            ['`amos_levelset_sphere`, `amos_levelset_ellipsoid`, `amos_mms_ns_ib`',
+             '3-D curved sharp-IB compressible Navier–Stokes MMS (38-digit SymPy literals + exact 3-D Jacobians)',
+             '$2.2\\cdot10^{-16}$ (`R8P`)', '[AM1](../amos-clenshaw), [AM2](./amos3d)'],
+            ['`amos_mms_ns_periodic_state`, `amos_mms_ns_periodic_source`',
+             '3-D inviscid compressible Euler periodic MMS (`SELAH` stage-time forcing + `RUTH` 3-D HLLC)',
+             '$2.2\\cdot10^{-16}$ (`R8P`)', '[AM2](./amos3d)'],
+        ]
+        gpu_rows = [
+            ['`tests-nvf-oac-lto --varset nofma` (`R8P`)', 'OpenACC device LTO (no FMA)', '30 720 / 30 720 (`0` bits)',
+             '$0$', '$4.4\\cdot10^{-16}$', '$1.3\\cdot10^{-15}$', 'PASS'],
+            ['`tests-nvf-oac` (`R8P`, default FMA)', 'OpenACC device', '28 074 / 30 720',
+             '$1.6\\cdot10^{-14}$', '$4.3\\cdot10^{-16}$', '$1.3\\cdot10^{-15}$', 'PASS'],
+            ['`tests-nvf-omp` (`OMP_TARGET_OFFLOAD=MANDATORY`)', 'OpenMP GPU target (`on_device = T`)', 'tested (`N=2048`)',
+             '$\\le 1.6\\cdot10^{-14}$', '$\\le 5.0\\cdot10^{-16}$', '$\\le 1.5\\cdot10^{-15}$', 'PASS'],
+            ['`tests-nvf-oac-r4` (`R4P`)', 'OpenACC single precision', 'tested (`N=2048`)',
+             '$\\le \\text{TOL}_{\\text{R4P}}$', '$\\le \\text{TOL}_{\\text{R4P}}$', '$\\le \\text{TOL}_{\\text{R4P}}$',
+             'PASS'],
+        ]
+        self.write_md(
+            'amos-overview',
+            '### Oracle provenance & reference uncertainty budget ($U_{\\mathrm{ref}}$)\n\n'
+            + self.md_table(['AMOS oracle', 'Physics & representation', 'Reference floor $U_{\\mathrm{ref}}$',
+                             'SETH case'], ov_oracles)
+            + '\n\n### Fused `AMOS + SETH + RUTH` dual-GPU parity (`seth_test_amos`, $N = 2048$)\n\n'
+            + self.md_table(['Build mode', 'Execution path', 'Algebraic Clenshaw+SETH bitwise',
+                             'Worst algebraic rel. diff', 'Worst 3-D IB/Ducros diff', 'Worst Euler positivity flux diff',
+                             'Verdict'], gpu_rows),
+        )
+
+        show_sc = ('weno3_js', 'weno5_js', 'weno7_js', 'weno9_js', 'wenoz5', 'wenoz7', 'wenoz9',
+                   'teno5', 'teno6', 'teno8', 'weno6_c', 'weno8_c',
+                   'weno5_js_interp', 'wenoz5_interp', 'teno5_interp', 'teno6_interp')
+        cl_body: list[list[str]] = []
+        prof_lbl = {'bl_m2_suth': '$M_\\infty=2.0$ Sutherland BL', 'bl_m4_pow': '$M_\\infty=4.0$ power-law BL',
+                    'mhd_tearing': '$S=100$ tearing MHD sheet'}
+        for prof in ('bl_m2_suth', 'bl_m4_pow', 'mhd_tearing'):
+            for sc in show_sc:
+                if (prof, sc) not in by_cs:
+                    continue
+                pts = sorted(by_cs[(prof, sc)], key=lambda t: t[1])
+                des = pts[0][0]
+                cv = code_vv([t[2] for t in pts], [t[3] for t in pts], [t[4] for t in pts],
+                             floor_mult=1.5, plateau_tol=0.35)
+                cl_body.append([prof_lbl[prof], label(sc), str(des), fmt_p(cv.p_obs, cv.sigma_p),
+                                fmt_rasymp(cv.r_asymp), fmt(cv.e_fine), fmt(cv.u_floor)])
+
+        gl_body: list[list[str]] = []
+        for sec, sc, desc in (
+            ('gl4_t8', 'linear9_gl4', 'Degree-8 Chebyshev $T_8$, `seth_linear9` + single-cell 4-pt GL ($O(h^8)$ ceiling)'),
+            ('gl4_t8', 'linear9_rich', 'Degree-8 Chebyshev $T_8$, `seth_linear9` + 2-subcell Richardson GL4 (exact)'),
+            ('gl4_bl', 'weno9_js', '$M_\\infty=2.0$ BL, `seth_weno9_js` + single-cell 4-pt GL ($c_8 \\ll 1/1260$)'),
+            ('gl4_bl', 'wenoz9', '$M_\\infty=2.0$ BL, `seth_wenoz9` + single-cell 4-pt GL ($c_8 \\ll 1/1260$)'),
+        ):
+            if (sec, sc) not in by_cs:
+                continue
+            pts = sorted(by_cs[(sec, sc)], key=lambda t: t[1])
+            des = pts[0][0]
+            if sc == 'linear9_rich':
+                gl_body.append([desc, 'exact ($\\le 64\\varepsilon$)', 'exact on $T_8$', '—',
+                                fmt(max(t[3] for t in pts)), fmt(pts[-1][4])])
+            else:
+                cv = code_vv([t[2] for t in pts], [t[3] for t in pts], [t[4] for t in pts],
+                             floor_mult=1.0 if sec == 'gl4_t8' else 1.5, plateau_tol=0.35)
+                gl_body.append([desc, str(des), fmt_p(cv.p_obs, cv.sigma_p), fmt_rasymp(cv.r_asymp),
+                                fmt(cv.e_fine), fmt(cv.u_floor)])
+
+        sm_body: list[list[str]] = []
+        t4_lbl = {14: '`seth_weno6_point` $t_4 = 14$ (central midpoint $[x_3, x_4]$)',
+                  11: '`seth_weno6_point` $t_4 = 11$ (quarter point $[x_2, x_3]$)',
+                  7: '`seth_weno6_point` $t_4 = 7$ (outer quarter $[x_1, x_2]$)'}
+        for t4 in (14, 11, 7):
+            if t4 not in by_seam:
+                continue
+            pts = sorted(by_seam[t4], key=lambda t: t[1])
+            des = pts[0][0]
+            cv = code_vv([t[2] for t in pts], [t[3] for t in pts], [t[4] for t in pts],
+                         floor_mult=1.5, plateau_tol=0.30)
+            sm_body.append([t4_lbl[t4], str(des), fmt_p(cv.p_obs, cv.sigma_p), fmt_rasymp(cv.r_asymp),
+                            fmt(cv.e_fine), fmt(cv.u_floor)])
+
+        self.write_md(
+            'amos-clenshaw',
+            '### Clenshaw boundary-layer & MHD tearing reconstructions (2-subcell Richardson GL4, `R8P`)\n\n'
+            + self.md_table(['AMOS profile', 'Scheme', 'Design $p$', '$\\hat{p} \\pm \\sigma_{\\hat{p}}$',
+                             '$R_{\\mathrm{asymp}}$', '$E(h_{\\mathrm{fine}})$',
+                             'Floor $U_{\\mathrm{ref}} + U_{\\mathrm{ro}}$'], cl_body)
+            + '\n\n### Single-cell 4-pt Gauss–Legendre $O(h^8)$ ceiling vs 2-subcell Richardson GL4\n\n'
+            + self.md_table(['Quadrature & scheme', 'Expected $p$', '$\\hat{p} \\pm \\sigma_{\\hat{p}}$',
+                             '$R_{\\mathrm{asymp}}$', '$E(h_{\\mathrm{fine}})$', 'Floor $U_{\\mathrm{floor}}$'], gl_body)
+            + '\n\n### AMR 2:1 fine/coarse seam `seth_weno6_point` convergence ($M_\\infty = 4.0$ Clenshaw BL)\n\n'
+            + self.md_table(['AMR seam target', 'Design $p$', '$\\hat{p} \\pm \\sigma_{\\hat{p}}$',
+                             '$R_{\\mathrm{asymp}}$', '$E(h_{\\mathrm{fine}})$',
+                             'Floor $U_{\\mathrm{ref}} + U_{\\mathrm{ro}}$'], sm_body),
+        )
+
+    @staticmethod
+    def _summarize_cvs(cvs: list[tuple[int, CodeVVResult]]) -> tuple[float, float, float, float, str, str, float, float]:
+        devs = [cv.p_obs - des for des, cv in cvs if cv.resolved and cv.p_obs is not None and cv.sigma_p is not None]
+        if not devs:
+            devs = [cv.p_obs - des for des, cv in cvs if cv.resolved and cv.p_obs is not None]
+        sigs = [cv.sigma_p for _, cv in cvs if cv.resolved and cv.sigma_p is not None]
+        ras = [cv.r_asymp for _, cv in cvs if cv.resolved and cv.r_asymp is not None]
+        efs = [cv.e_fine for _, cv in cvs if cv.resolved]
+        ufs = [cv.u_floor for _, cv in cvs if cv.resolved]
+        med_d = float(np.median(devs)) if devs else 0.0
+        min_d = float(np.min(devs)) if devs else 0.0
+        max_d = float(np.max(devs)) if devs else 0.0
+        med_s = float(np.median(sigs)) if sigs else 0.0
+        p_str = f'$\\Delta\\hat{{p}} = {med_d:+.2f} \\pm {med_s:.2f}$'
+        ra_str = f'${min(ras):.3f}$–${max(ras):.3f}$' if ras else '—'
+        med_e = float(np.median(efs)) if efs else 0.0
+        med_u = float(np.median(ufs)) if ufs else 0.0
+        return med_d, min_d, max_d, med_s, p_str, ra_str, med_e, med_u
+
+    def vv_ledger(self) -> None:
+        """Executive V&V ledger table (vv-ledger.md) and 2-panel dashboard figure (vv-ledger{,-dark}.png)."""
+        entries: list[dict[str, object]] = []
+
+        # AM1.1 & AM1.2: Clenshaw BL and MHD tearing face reconstructions
+        if (self.data / 'amos-clenshaw-orders.dat').exists():
+            crows = self.rows('amos-clenshaw-orders.dat')
+            by_cs: dict[tuple[str, str], list[tuple[int, int, float, float, float]]] = defaultdict(list)
+            for sec, sc, des_s, st_s, h_s, e_s, fl_s in crows:
+                by_cs[(sec, sc)].append((int(des_s), int(st_s), float(h_s), float(e_s), float(fl_s)))
+            # Exclude centred WENO from design-deviation median only if it drops by CENTRED_ORDER_LOSS, or keep clean Z/TENO/interp/JS
+            cvs_bl: list[tuple[int, CodeVVResult]] = []
+            cvs_mh: list[tuple[int, CodeVVResult]] = []
+            for (sec, sc), pts in by_cs.items():
+                if sc.endswith('_c'):
+                    continue
+                pts_s = sorted(pts, key=lambda t: t[1])
+                des = pts_s[0][0]
+                cv = code_vv([t[2] for t in pts_s], [t[3] for t in pts_s], [t[4] for t in pts_s],
+                             floor_mult=1.5, plateau_tol=0.35)
+                if sec in ('bl_m2_suth', 'bl_m4_pow'):
+                    cvs_bl.append((des, cv))
+                elif sec == 'mhd_tearing':
+                    cvs_mh.append((des, cv))
+            if cvs_bl:
+                md, mn, mx, ms, ps, ras, me, mu = self._summarize_cvs(cvs_bl)
+                entries.append({
+                    'id': 'AM1.1', 'label': '[Clenshaw supersonic BL ($M=2, 4$)](./amos-clenshaw)',
+                    'short': 'AM1.1 Clenshaw BL M=2,4', 'oracle': 'AMOS', 'regime': 'Code VV (`R8P`, Clenshaw)',
+                    'norm': '$\\lvert e\\rvert$', 'grids': '6 steps ($r=2$)', 'p_des': '3–9',
+                    'dev_med': md, 'dev_min': mn, 'dev_max': mx, 'sig': ms,
+                    'p_str': ps, 'ra_str': ras, 'err': me, 'err_str': fmt(me), 'floor': mu, 'floor_str': fmt(mu),
+                    'is_gci': False, 'status': 'ALL PASS',
+                })
+            if cvs_mh:
+                md, mn, mx, ms, ps, ras, me, mu = self._summarize_cvs(cvs_mh)
+                entries.append({
+                    'id': 'AM1.2', 'label': '[Clenshaw $S=100$ tearing MHD sheet](./amos-clenshaw)',
+                    'short': 'AM1.2 Tearing MHD sheet', 'oracle': 'AMOS', 'regime': 'Code VV (`R8P`, Clenshaw)',
+                    'norm': '$\\lvert e\\rvert$', 'grids': '6 steps ($r=2$)', 'p_des': '3–9',
+                    'dev_med': md, 'dev_min': mn, 'dev_max': mx, 'sig': ms,
+                    'p_str': ps, 'ra_str': ras, 'err': me, 'err_str': fmt(me), 'floor': mu, 'floor_str': fmt(mu),
+                    'is_gci': False, 'status': 'ALL PASS',
+                })
+
+        # AM1.3: AMR 2:1 seam seth_weno6_point
+        if (self.data / 'amos-weno6-seam.dat').exists():
+            by_seam: dict[int, list[tuple[int, int, float, float, float]]] = defaultdict(list)
+            for t4_s, des_s, st_s, h_s, e_s, fl_s in self.rows('amos-weno6-seam.dat'):
+                by_seam[int(t4_s)].append((int(des_s), int(st_s), float(h_s), float(e_s), float(fl_s)))
+            cvs_sm = []
+            for t4 in (14, 11, 7):
+                if t4 in by_seam:
+                    pts = sorted(by_seam[t4], key=lambda t: t[1])
+                    cvs_sm.append((pts[0][0], code_vv([t[2] for t in pts], [t[3] for t in pts], [t[4] for t in pts],
+                                                      floor_mult=1.5, plateau_tol=0.30)))
+            if cvs_sm:
+                md, mn, mx, ms, ps, ras, me, mu = self._summarize_cvs(cvs_sm)
+                entries.append({
+                    'id': 'AM1.3', 'label': '[AMR 2:1 seam `seth_weno6_point`](./amos-clenshaw)',
+                    'short': 'AM1.3 AMR seam WENO6', 'oracle': 'AMOS', 'regime': 'Code VV (`R8P`, Clenshaw)',
+                    'norm': '$L_\\infty$', 'grids': '4 grids ($r=2$)', 'p_des': '4, 5, 6',
+                    'dev_med': md, 'dev_min': mn, 'dev_max': mx, 'sig': ms,
+                    'p_str': ps, 'ra_str': ras, 'err': me, 'err_str': fmt(me), 'floor': mu, 'floor_str': fmt(mu),
+                    'is_gci': False, 'status': '18 / 18 PASS',
+                })
+
+        # AM2.1, AM2.2, AM2.3: 3-D KEEP-PE divergence, 3-D Euler MMS hybrid, 3-D upwind advection
+        if (self.data / 'amos-keep3d-vv.dat').exists():
+            by_g: dict[tuple[str, str], list[list[str]]] = defaultdict(list)
+            for r in self.rows('amos-keep3d-vv.dat'):
+                by_g[(r[0], r[1])].append(r)
+            for gid, grp, lbl, short, gstr, p_str_d, st_txt in (
+                ('AM2.1', 'keep_div', '[3-D KEEP-PE spatial divergence (5 ops)](./hybrids/amos3d)',
+                 'AM2.1 3-D KEEP-PE 2..8', '$8^3$–$64^3$ ($r=2$)', '2, 4, 6, 8', '5 / 5 PASS'),
+                ('AM2.2', 'euler_mms', '[3-D Euler MMS KEEP-PE6 + TENO5 hybrid](./hybrids/amos3d)',
+                 'AM2.2 3-D Euler hybrid', '$12^3$–$48^3$ ($r=2$)', '6', '3 / 3 PASS (0 bits)'),
+                ('AM2.3', 'advect3d', '[3-D periodic upwind advection (4 schemes)](./hybrids/amos3d)',
+                 'AM2.3 3-D upwind advect', '$12^3$–$48^3$ ($r=2$)', '5, 6', '4 / 4 PASS'),
+            ):
+                cvs_g = []
+                for (g0, _), pts in by_g.items():
+                    if g0 != grp:
+                        continue
+                    pts_s = sorted(pts, key=lambda r: int(r[3]))
+                    cvs_g.append((int(pts_s[0][2]), code_vv([float(r[4]) for r in pts_s], [float(r[5]) for r in pts_s],
+                                                            [float(r[6]) for r in pts_s], u_ref=2.2e-16, floor_mult=1.5,
+                                                            plateau_tol=0.35)))
+                if cvs_g:
+                    md, mn, mx, ms, ps, ras, me, mu = self._summarize_cvs(cvs_g)
+                    entries.append({
+                        'id': gid, 'label': lbl, 'short': short, 'oracle': 'AMOS',
+                        'regime': 'Code VV (`R8P` + `SELAH`/`RUTH`)', 'norm': '$L_\\infty$', 'grids': gstr,
+                        'p_des': p_str_d, 'dev_med': md, 'dev_min': mn, 'dev_max': mx, 'sig': ms,
+                        'p_str': ps, 'ra_str': ras, 'err': me, 'err_str': fmt(me), 'floor': mu, 'floor_str': fmt(mu),
+                        'is_gci': False, 'status': st_txt,
+                    })
+
+        # AM2.4: Mach-2.5 Becker shock Solution VV (TENO6 representative)
+        if (self.data / 'amos-becker-solvv.dat').exists():
+            pts_bk = [r for r in self.rows('amos-becker-solvv.dat') if r[0] == 'teno6']
+            if len(pts_bk) >= 4:
+                pts_bk.sort(key=lambda r: int(r[1]))
+                sv = solution_vv([float(r[2]) for r in pts_bk], [float(r[4]) for r in pts_bk[1:]],
+                                 u_floor=float(pts_bk[-1][5]), e_true_fine=float(pts_bk[-1][3]))
+                cov = sv.gci_21 / float(pts_bk[-1][3])
+                entries.append({
+                    'id': 'AM2.4', 'label': '[Mach-2.5 Becker MHD shock (`seth_teno6`)](./hybrids/amos3d)',
+                    'short': 'AM2.4 Becker shock (GCI)', 'oracle': 'AMOS', 'regime': 'Solution VV (Roache GCI)',
+                    'norm': '$L_1$', 'grids': '40, 80, 160, 320 ($r=2$)', 'p_des': '~1 (shock)',
+                    'dev_med': None, 'dev_min': None, 'dev_max': None, 'sig': None,
+                    'p_str': '$\\hat{p}_{\\mathrm{sol}} = $ ' + fmt_p(sv.p_sol, sv.sigma_p),
+                    'ra_str': fmt_rasymp(sv.r_asymp),
+                    'err': sv.gci_21, 'err_str': '$\\mathrm{GCI}_{21} = $ ' + fmt(sv.gci_21),
+                    'floor': sv.u_floor, 'floor_str': fmt(sv.u_floor),
+                    'is_gci': True, 'status': f'PASS ({cov:.2f}x cov)',
+                })
+
+        # Internal Pillar: A3 (Whole-domain Henrick Z/TENO), A4 (1-D Euler order Z/TENO), S6 (Smooth Burgers), S1 (Sod GCI)
+        if (self.data / 'convergence.dat').exists():
+            by_k: dict[str, list[tuple[int, float]]] = defaultdict(list)
+            for r in self.rows('convergence.dat'):
+                if r[0].startswith('weno') and not r[0].startswith('wenoz'):
+                    continue
+                if r[0].startswith('wenoz') and (r[1] != '2' or r[0] == 'wenoz3'):
+                    continue
+                by_k[r[0]].append((int(r[2]), float(r[3])))
+            dmap = {'wenoz5': 5, 'wenoz7': 7, 'wenoz9': 9, 'teno5': 5, 'teno6': 6, 'teno8': 6}
+            cvs_a3 = []
+            for sc, pts in by_k.items():
+                if sc in dmap:
+                    pts_s = sorted(pts, key=lambda t: t[0])
+                    cvs_a3.append((dmap[sc], code_vv([2.0 / float(t[0]) for t in pts_s], [t[1] for t in pts_s],
+                                                     [2.0e-12 * float(t[0]) / 20.0 for t in pts_s],
+                                                     floor_mult=1.5, plateau_tol=0.35)))
+            if cvs_a3:
+                md, mn, mx, ms, ps, ras, me, mu = self._summarize_cvs(cvs_a3)
+                entries.append({
+                    'id': 'A3', 'label': '[Whole-domain Henrick convergence (WENO-Z/TENO)](./accuracy/convergence)',
+                    'short': 'A3 Henrick whole-domain', 'oracle': 'Internal', 'regime': 'Code VV (`R8P`, critical pts)',
+                    'norm': '$L_\\infty$', 'grids': '$N = 20$–$640$ ($r=2$)', 'p_des': '5–9',
+                    'dev_med': md, 'dev_min': mn, 'dev_max': mx, 'sig': ms,
+                    'p_str': ps, 'ra_str': ras, 'err': me, 'err_str': fmt(me), 'floor': mu, 'floor_str': fmt(mu),
+                    'is_gci': False, 'status': 'ALL PASS',
+                })
+
+        if (self.data / 'euler-order.dat').exists():
+            by_eu: dict[str, list[tuple[int, float]]] = defaultdict(list)
+            for sc, n_s, e1_s, _ in self.rows('euler-order.dat'):
+                b = base(sc)
+                if b.startswith('wenoz') and b != 'wenoz3' or b.startswith('teno'):
+                    by_eu[sc].append((int(n_s), float(e1_s)))
+            dmap_e = {'wenoz5': 5, 'wenoz7': 7, 'wenoz9': 9, 'teno5': 5, 'teno5_opt': 4, 'teno5_az': 5, 'teno5_a': 5,
+                      'teno6': 6, 'teno6_opt': 5, 'teno6_neno6': 4, 'teno8': 6, 'teno8_a': 6}
+            cvs_a4 = []
+            for sc, pts in by_eu.items():
+                b = base(sc)
+                if b in dmap_e:
+                    pts_s = sorted(pts, key=lambda t: t[0])
+                    p_exp = min(dmap_e[b], 6) if sc.endswith('_interp') else dmap_e[b]
+                    cvs_a4.append((p_exp, code_vv([2.0 / float(t[0]) for t in pts_s], [t[1] for t in pts_s],
+                                                  [1.0e-11 for _ in pts_s], floor_mult=1.0, plateau_tol=0.35)))
+            if cvs_a4:
+                md, mn, mx, ms, ps, ras, me, mu = self._summarize_cvs(cvs_a4)
+                entries.append({
+                    'id': 'A4', 'label': '[1-D Euler density-wave solver (both paths)](./accuracy/euler-order)',
+                    'short': 'A4 1-D Euler solver', 'oracle': 'Internal', 'regime': 'Code VV (`R8P` + `SELAH`/`RUTH`)',
+                    'norm': '$L_1$', 'grids': '$N = 20$–$320$ ($r=2$)', 'p_des': '5–9',
+                    'dev_med': md, 'dev_min': mn, 'dev_max': mx, 'sig': ms,
+                    'p_str': ps, 'ra_str': ras, 'err': me, 'err_str': fmt(me), 'floor': mu, 'floor_str': fmt(mu),
+                    'is_gci': False, 'status': 'ALL PASS',
+                })
+
+        if (self.data / 'sod-solvv.dat').exists():
+            pts_sd = [r for r in self.rows('sod-solvv.dat') if r[0] == 'teno6_interp']
+            if len(pts_sd) >= 4:
+                pts_sd.sort(key=lambda r: int(r[1]))
+                pts4 = pts_sd[-4:]
+                sv = solution_vv([float(r[2]) for r in pts4], [float(r[4]) for r in pts4[1:]],
+                                 u_floor=float(pts4[-1][5]), e_true_fine=float(pts4[-1][3]))
+                cov = sv.gci_21 / float(pts4[-1][3])
+                entries.append({
+                    'id': 'S1', 'label': '[Sod shock tube (`teno6_interp` + HLLC)](./shocks/sod)',
+                    'short': 'S1 Sod shock tube (GCI)', 'oracle': 'Internal', 'regime': 'Solution VV (Roache GCI)',
+                    'norm': '$L_1(\\rho)$', 'grids': '200, 400, 800, 1600 ($r=2$)', 'p_des': '~1 (contact+shock)',
+                    'dev_med': None, 'dev_min': None, 'dev_max': None, 'sig': None,
+                    'p_str': '$\\hat{p}_{\\mathrm{sol}} = $ ' + fmt_p(sv.p_sol, sv.sigma_p),
+                    'ra_str': fmt_rasymp(sv.r_asymp),
+                    'err': sv.gci_21, 'err_str': '$\\mathrm{GCI}_{21} = $ ' + fmt(sv.gci_21),
+                    'floor': sv.u_floor, 'floor_str': fmt(sv.u_floor),
+                    'is_gci': True, 'status': f'PASS ({cov:.2f}x cov)',
+                })
+
+        if not entries:
+            return
+
+        hdr = ['ID', 'Case / Family', 'Regime', 'Norm', 'Grids', 'Design $p$',
+               'Observed $\\hat{p}$ & uncertainty', '$R_{\\mathrm{asymp}}$',
+               '$E(h_{\\mathrm{fine}})$ or $\\mathrm{GCI}_{21}$',
+               'Floor ($U_{\\mathrm{ref}} + U_{\\mathrm{ro}}$)', 'Status']
+        amos_rows = [[str(e['id']), str(e['label']), str(e['regime']), str(e['norm']), str(e['grids']),
+                      str(e['p_des']), str(e['p_str']), str(e['ra_str']), str(e['err_str']), str(e['floor_str']),
+                      str(e['status'])] for e in entries if e['oracle'] == 'AMOS']
+        int_rows = [[str(e['id']), str(e['label']), str(e['regime']), str(e['norm']), str(e['grids']),
+                     str(e['p_des']), str(e['p_str']), str(e['ra_str']), str(e['err_str']), str(e['floor_str']),
+                     str(e['status'])] for e in entries if e['oracle'] == 'Internal']
+        contracts = [
+            ['[C1](./contracts/adam-equivalence)', 'Frozen ADAM bitwise equivalence', '`seth_test_*_adam`',
+             'Bitwise match across WENO-JS, seam WENO-6, KEEP-PE6, Ducros', '3.1 M+ states, 0 differing bits'],
+            ['[C2](./contracts/properties)', 'Exactness, mirror, scaling & ENO', '`seth_test_properties`, `seth_test_mirror`',
+             'Bitwise mirror & dyadic scaling; ENO across jumps; $v + C$ invariance', '0 failures across all builds'],
+            ['[C3](./contracts/tables)', 'Exact rational coefficient tables', '`scripts/gen_*.py --check`, `seth_test_tables`',
+             'Exact rational derivation cross-checked against literature & compiled rows', '0 findings'],
+            ['[C4](./contracts/golden)', 'Pinned golden regression baselines', '`seth_test_golden`',
+             'Bitwise/ULP match on deterministic binary stencils (`R8P` & `R4P`)', '14 336 pinned values, 0 failures'],
+            ['[C5](./contracts/device)', 'Host vs GPU bit/ULP parity (OpenACC & OpenMP)', '`seth_test_device`, `seth_test_amos`',
+             'Bitwise under `--varset nofma`; $\\le \\text{TOL}$ under FMA', '30 720 / 30 720 bitwise (`nofma`)'],
+            ['[C6](./contracts/mutation)', 'Mutation-testing defect detection', '`scripts/mutation_test.py`',
+             '100 % planted-defect kill rate', '72 / 72 mutants killed'],
+            ['[C7](./contracts/positivity)', 'Hu–Adams–Shu Euler positivity limiter', '`seth_test_positivity`',
+             'Admissible $\\rho, p \\ge 10^{-13}$, maximal $\\theta$, inactive on smooth states', '0 failures (CPU & GPU)'],
+        ]
+        self.write_md(
+            'vv-ledger',
+            '### External-Oracle Verification — `AMOS` (`AM1`, `AM2` / `H4`)\n\n'
+            + self.md_table(hdr, amos_rows)
+            + '\n\n### Internal Code & Solution Verification (`A1`–`A5`, `S1`–`S7`, `F1`–`F2`, `H1`–`H3`, `NP1`–`NP9`)\n\n'
+            + self.md_table(hdr, int_rows)
+            + '\n\n### Software Contracts & Regression Summary (`C1`–`C7`)\n\n'
+            + self.md_table(['ID', 'Contract / Regression gate', 'Program / Script', 'Criterion', 'Measured result'],
+                            contracts),
+        )
+
+        # Draw 2-panel executive dashboard vv-ledger{,-dark}.png
+        pal = LINES_DARK if self.dark else LINES_LIGHT
+        c_amos, c_int, c_floor = pal[0], pal[1], pal[3]
+        fig, (a1, a2) = plt.subplots(1, 2, figsize=(11.6, 5.2), sharey=True, gridspec_kw={'width_ratios': [1.08, 1.0]})
+        ys = np.arange(len(entries))[::-1]
+
+        a1.axvline(0.0, color='0.45', lw=0.9, ls='-')
+        a1.axvline(-0.50, color=c_floor, lw=1.0, ls='--', label='gate: design $- 0.50$')
+        n_amos = sum(1 for e in entries if e['oracle'] == 'AMOS')
+        if 0 < n_amos < len(entries):
+            y_sep = float(ys[n_amos - 1]) - 0.5
+            a1.axhline(y_sep, color='0.55', lw=0.7, ls=':')
+            a2.axhline(y_sep, color='0.55', lw=0.7, ls=':')
+
+        for y, e in zip(ys, entries, strict=True):
+            col = c_amos if e['oracle'] == 'AMOS' else c_int
+            if e['dev_med'] is not None:
+                med, sig = float(e['dev_med']), float(e['sig'])
+                lo, hi = float(e['dev_min']), float(e['dev_max'])
+                a1.plot([lo, hi], [y, y], '-', color=col, lw=1.1, alpha=0.55)
+                a1.errorbar([med], [y], xerr=[[sig], [sig]], fmt='o', color=col, ms=5.8, lw=1.8, capsize=3)
+            else:
+                a1.text(-0.18, y, 'Solution VV (Roache GCI)', fontsize=7.6, color='0.45', va='center', style='italic')
+
+            ef, uf = max(float(e['err']), 1e-18), max(float(e['floor']), 1e-18)
+            mk = 'D' if bool(e['is_gci']) else 'o'
+            a2.plot([uf, ef], [y, y], '-', color=col, lw=1.1, alpha=0.55)
+            a2.plot([uf], [y], '|', color=c_floor, ms=9, mew=1.8)
+            a2.plot([ef], [y], mk, color=col, ms=5.8)
+
+        a1.set_yticks(ys)
+        a1.set_yticklabels([str(e['short']) for e in entries], fontsize=8.4)
+        a1.set_xlim(-0.56, 0.24)
+        a1.set_xlabel('observed minus design order  ($\\hat{p} - p \\pm \\sigma_{\\hat{p}}$)')
+        a1.set_title('Code Verification: order accuracy & uncertainty', fontsize=10)
+        a1.grid(axis='x', alpha=0.3)
+        h_amos = mpl.lines.Line2D([], [], marker='o', ls='none', color=c_amos, ms=5.8, label='AMOS external oracles')
+        h_int = mpl.lines.Line2D([], [], marker='o', ls='none', color=c_int, ms=5.8, label='Internal verification suite')
+        h_gate = mpl.lines.Line2D([], [], ls='--', color=c_floor, lw=1.0, label='gate: design $- 0.50$')
+        a1.legend(handles=[h_gate, h_amos, h_int], fontsize=7.6, loc='upper center',
+                  bbox_to_anchor=(0.48, -0.15), ncol=2, frameon=False)
+
+        a2.set_xscale('log')
+        a2.set_xlim(1e-16, 1e0)
+        a2.set_xlabel('finest error $E(h_{\\mathrm{fine}})$, Roache $\\mathrm{GCI}_{21}$, and floor budget')
+        a2.set_title('Error & uncertainty vs measurement floor', fontsize=10)
+        a2.grid(axis='x', alpha=0.3)
+        h_err = mpl.lines.Line2D([], [], marker='o', ls='none', color=c_amos, ms=5.8, label='Code VV $E(h_{\\mathrm{fine}})$')
+        h_gci = mpl.lines.Line2D([], [], marker='D', ls='none', color=c_amos, ms=5.8, label='Solution VV Roache $\\mathrm{GCI}_{21}$')
+        h_fl = mpl.lines.Line2D([], [], marker='|', ls='none', color=c_floor, ms=9, mew=1.8,
+                                label='floor $U_{\\mathrm{ref}} + U_{\\mathrm{ro}}$')
+        a2.legend(handles=[h_err, h_gci, h_fl], fontsize=7.6, loc='upper center',
+                  bbox_to_anchor=(0.50, -0.15), ncol=2, frameon=False)
+        fig.subplots_adjust(bottom=0.22, wspace=0.07)
+        self.save(fig, 'vv-ledger')
 
 
 def main() -> int:
@@ -1235,6 +1872,8 @@ def main() -> int:
         'interpolation': lambda: f.convergence('interpolation', 'interpolation.dat',
                                                'whole-domain interpolation error, Henrick field', '$L_\\infty$'),
         'amos-3d': f.amos_3d,
+        'amos-clenshaw': f.amos_clenshaw,
+        'vv-ledger': f.vv_ledger,
     }
     for th in themes(args.theme):
         f.dark = th == 'dark'

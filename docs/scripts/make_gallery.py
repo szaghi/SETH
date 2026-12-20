@@ -40,6 +40,8 @@ GENERIC = {'Results', 'Running it', 'Findings'}
 
 # (category, the page sections it gathers, its one-line introduction), in the order of the page
 CATEGORIES: list[tuple[str, tuple[str, ...], str]] = [
+    ('V&V Ledger & AMOS Oracles', ('verification/methodology', 'verification/amos', 'verification/amos-clenshaw'),
+     'Executive order-accuracy and Roache GCI dashboard, and multi-physics external-oracle verification against AMOS.'),
     ('Accuracy', ('verification/accuracy',),
      'Orders of accuracy at a point, over whole domains and through the Euler solver.'),
     ('Shocks', ('verification/shocks',),
