@@ -1,13 +1,13 @@
 !< SETH verification (H4): 3-D curved sharp-IB TENO-5 probes, 3-D Ducros rotational invariance & selectivity, and 3-D KEEP-PE/hybrid verification with AMOS.
 module seth_vv_amos_mod
 !< Support routines for `seth_vv_amos` (issue #14, step 1.2, case H4).
-use amos, only : amos_params_t, amos_default_params, &
+use amos, only : amos_params_t, amos_default_params, amos_gl4_point, amos_gl4_reduce_1d, &
                  amos_levelset_sphere, amos_levelset_ellipsoid, &
                  amos_mms_ns_ib_primitive, amos_mms_ns_ib_primitive_grads, &
                  amos_mms_ns_periodic_primitive, amos_mms_ns_periodic_state, amos_mms_ns_periodic_source, &
                  amos_ode_bl_frame, amos_ode_bl_primitive, &
-                 amos_ode_mhd_frame, amos_ode_mhd_primitive, &
-                 AMOS_PI, AMOS_NV_NS, AMOS_WALL_ISOTHERMAL, AMOS_WALL_ADIABATIC, &
+                 amos_ode_mhd_frame, amos_ode_mhd_primitive, amos_ode_mhd_state, &
+                 AMOS_PI, AMOS_NV_NS, AMOS_NV_MHD_GLM, AMOS_IQ_BY, AMOS_WALL_ISOTHERMAL, AMOS_WALL_ADIABATIC, &
                  AMOS_BL_M0P5_SUTH_ADI, AMOS_BL_M2P0_SUTH_ADI, AMOS_BL_M4P0_POW_ISO, &
                  AMOS_MHD_BECKER_MF2P0_CONST, AMOS_MHD_BECKER_MF2P2_SUTH, AMOS_MHD_BECKER_MF2P5_POW, &
                  AMOS_MHD_TEARING_S100_GUIDE
@@ -1381,8 +1381,142 @@ contains
                err_upw(sid, ng_evo), 0.0_R_P, 0.0_R_P
       enddo
       close(ut)
+
+      call vv_open('amos-keep3d-vv.dat', ut, 'group scheme design N h err_inf floor aux1 aux2')
+      do kid = 1_I4P, 5_I4P
+         do ig = 1_I4P, ng_div
+            h = 1.0_R_P / real(N_DIV(ig), R_P)
+            floor_ = 32.0_R_P * EPS / h
+            write(ut, '(A,1X,A,1X,I0,1X,I0,5(1X,ES16.8E3))') 'keep_div', trim(KNAME(kid)), &
+                  merge(2_I4P * kid, 6_I4P, kid <= 4_I4P), N_DIV(ig), h, err_div(kid, ig), floor_, &
+                  ke_err(kid), pe_err(kid)
+         enddo
+      enddo
+      do ig = 1_I4P, ng_evo
+         h = 1.0_R_P / real(N_EVO(ig), R_P)
+         floor_ = 64.0_R_P * EPS / h
+         write(ut, '(A,1X,A,1X,I0,1X,I0,3(1X,ES16.8E3),1X,I0,1X,I0)') 'euler_mms', 'keep_pe6', 6_I4P, &
+               N_EVO(ig), h, err_hyb(0, ig), floor_, 0_I4P, 0_I4P
+         write(ut, '(A,1X,A,1X,I0,1X,I0,3(1X,ES16.8E3),1X,I0,1X,I0)') 'euler_mms', 'keep_pe6+teno5_lcr', 6_I4P, &
+               N_EVO(ig), h, err_hyb(1, ig), floor_, int(nfl(1, ng_evo), I4P), diff_lcr
+         write(ut, '(A,1X,A,1X,I0,1X,I0,3(1X,ES16.8E3),1X,I0,1X,I0)') 'euler_mms', 'keep_pe6+teno5_fumd', 6_I4P, &
+               N_EVO(ig), h, err_hyb(2, ig), floor_, int(nfl(2, ng_evo), I4P), diff_teno
+      enddo
+      do sid = 1_I4P, 4_I4P
+         do ig = 1_I4P, ng_evo
+            h = 1.0_R_P / real(N_EVO(ig), R_P)
+            floor_ = 64.0_R_P * EPS / h
+            write(ut, '(A,1X,A,1X,I0,1X,I0,5(1X,ES16.8E3))') 'advect3d', trim(UNAME(sid)), &
+                  merge(6_I4P, 5_I4P, sid == 4_I4P), N_EVO(ig), h, err_upw(sid, ig), floor_, 0.0_R_P, 0.0_R_P
+         enddo
+      enddo
+      close(ut)
+
+      call write_becker_solvv_1d()
    endif
    endsubroutine check_keep3d_and_hybrids
+
+   pure function becker_pair_by(xi, p_bk, by_inf) result(val)
+   !< Periodic Mach-2.5 Becker tangential-B_y shock pair on [-8, 8) (shocks at xi = -4 and xi = +4).
+   real(R_P),           intent(in) :: xi, by_inf
+   type(amos_params_t), intent(in) :: p_bk
+   real(R_P)                       :: val
+   real(R_P)                       :: xp, q1(AMOS_NV_MHD_GLM), q2(AMOS_NV_MHD_GLM)
+   xp = modulo(xi + 8.0_R_P, 16.0_R_P) - 8.0_R_P
+   call amos_ode_mhd_state(x=xp + 4.0_R_P, y=0.0_R_P, z=0.0_R_P, t=0.0_R_P, params=p_bk, q=q1)
+   call amos_ode_mhd_state(x=4.0_R_P - xp, y=0.0_R_P, z=0.0_R_P, t=0.0_R_P, params=p_bk, q=q2)
+   val = q1(AMOS_IQ_BY) + q2(AMOS_IQ_BY) - by_inf
+   endfunction becker_pair_by
+
+   subroutine write_becker_solvv_1d()
+   !< 4-grid (N = 40, 80, 160, 320, r = 2) Solution-Verification (Roache GCI) sweep on Mach-2.5 Becker shock-pair advection.
+   integer(I4P),  parameter :: N_BK(4) = [40_I4P, 80_I4P, 160_I4P, 320_I4P]
+   character(12), parameter :: UNAME(4) = [character(12) :: 'weno5_js    ', 'wenoz5      ', 'teno5       ', 'teno6       ']
+   real(R_P),     parameter :: LDOM = 16.0_R_P, TEND = 0.8_R_P, CFL_BK = 0.35_R_P
+   type(amos_params_t)      :: p_bk
+   type(stepper)            :: st
+   type(box)                :: bx
+   real(R_P), allocatable   :: u(:), u_ex(:), u_prev(:), fl(:), diff(:)
+   real(R_P), pointer       :: r_ptr(:)
+   real(R_P)                :: q_inf(AMOS_NV_MHD_GLM), fv4(4), us(-2:3), by_inf, h, dt, xc, xq, err_l1, delta_l1
+   integer(I4P)             :: sid, ig, n, n_prev, nsteps, step, ks, i, m, q
+   integer                  :: ubk
+
+   p_bk         = amos_default_params()
+   p_bk%mode_id = AMOS_MHD_BECKER_MF2P5_POW
+   call amos_ode_mhd_state(x=12.0_R_P, y=0.0_R_P, z=0.0_R_P, t=0.0_R_P, params=p_bk, q=q_inf)
+   by_inf = q_inf(AMOS_IQ_BY)
+
+   call vv_open('amos-becker-solvv.dat', ubk, 'scheme N h err_l1 delta_sol_l1 floor')
+   do sid = 1_I4P, 4_I4P
+      do ig = 1_I4P, 4_I4P
+         n      = N_BK(ig)
+         h      = LDOM / real(n, R_P)
+         nsteps = max(4_I4P, ceiling(TEND / (CFL_BK * h)))
+         dt     = TEND / real(nsteps, R_P)
+         allocate(u(1-NG3:n+NG3), u_ex(n), fl(0:n), diff(n))
+         u = 0.0_R_P
+         do i = 1_I4P, n
+            xc = -8.0_R_P + (real(i, R_P) - 0.5_R_P) * h
+            do q = 1_I4P, 4_I4P
+               xq     = amos_gl4_point(xc=xc, dx=h, q=q)
+               fv4(q) = becker_pair_by(xq, p_bk, by_inf)
+            enddo
+            u(i) = amos_gl4_reduce_1d(fval=fv4)
+            do q = 1_I4P, 4_I4P
+               xq     = amos_gl4_point(xc=xc - TEND, dx=h, q=q)
+               fv4(q) = becker_pair_by(xq, p_bk, by_inf)
+            enddo
+            u_ex(i) = amos_gl4_reduce_1d(fval=fv4)
+         enddo
+
+         bx = box_interior(lb=[1_I4P - NG3], ub=[n + NG3], ngc=NG3, components=.false.)
+         call st%initialize(SCHEME_SSP_33, FORM_SHU_OSHER_2R, lb=[1_I4P - NG3], ub=[n + NG3], components=.false.)
+         do step = 1_I4P, nsteps
+            call st%begin_step(bx, u)
+            do ks = 1_I4P, st%stages()
+               call st%begin_stage(ks, bx, dt, u)
+               call st%rhs_register_view(r_ptr)
+               u(1-NG3:0)   = u(n-NG3+1:n)
+               u(n+1:n+NG3) = u(1:NG3)
+               do i = 0_I4P, n
+                  do m = -2_I4P, 3_I4P
+                     us(m) = u(i + m)
+                  enddo
+                  call upwind_face_1d(sid, 1.0_R_P, us, fl(i))
+               enddo
+               do i = 1_I4P, n
+                  r_ptr(i) = -(fl(i) - fl(i - 1_I4P)) / h
+               enddo
+               call st%end_stage(ks, bx, dt, u)
+            enddo
+            call st%finish_step(bx, dt, u)
+         enddo
+         call st%destroy
+
+         diff     = abs(u(1:n) - u_ex(1:n))
+         err_l1   = pairwise_sum(diff) / real(n, R_P)
+         delta_l1 = 0.0_R_P
+         if (ig > 1_I4P) then
+            n_prev = n / 2_I4P
+            deallocate(diff)
+            allocate(diff(n_prev))
+            do i = 1_I4P, n_prev
+               diff(i) = abs(0.5_R_P * (u(2_I4P * i - 1_I4P) + u(2_I4P * i)) - u_prev(i))
+            enddo
+            delta_l1 = pairwise_sum(diff) / real(n_prev, R_P)
+            deallocate(u_prev)
+         endif
+         allocate(u_prev(n))
+         u_prev = u(1:n)
+         write(ubk, '(A,1X,I0,4(1X,ES16.8E3))') trim(UNAME(sid)), n, h, err_l1, delta_l1, &
+               90.0_R_P * EPS + 32.0_R_P * EPS / h
+         deallocate(u, u_ex, fl, diff)
+      enddo
+      if (allocated(u_prev)) deallocate(u_prev)
+   enddo
+   close(ubk)
+   endsubroutine write_becker_solvv_1d
 endmodule seth_vv_amos_mod
 
 program seth_vv_amos

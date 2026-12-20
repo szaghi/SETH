@@ -302,6 +302,7 @@ use seth_test_amos_kernels, only : N_DEV, N_ALG_OUT, N_TRN_OUT, &
 use seth_test_parameters, only : CENTRED_ORDER_LOSS, ORDERS_AT_FLOOR_OK, POINT_FLOOR, POINT_ORDER_LOSS, &
                                  POSITIVITY_FLOOR, TOL_DEVICE_FLUX, TOL_DEVICE_STATE
 use seth_test_schemes, only : FAM_C, NSCHEMES, SCHEMES, VHI, VLO, reconstruct
+use seth_vv_report, only : vv_open, vv_report
 implicit none
 
 integer(I4P), parameter :: NH = 6_I4P
@@ -366,10 +367,18 @@ contains
    type(amos_params_t), intent(in)  :: pb2, pb4, pt, pbk
    logical,             intent(out) :: good
    real(R_P)                        :: vp(VLO:VHI), err(2, NH), h, xc, exact, rp, rm, floor_, order, loss, tol_ord
-   real(R_P)                        :: q_mhd_avg(AMOS_NV_MHD_GLM), q_bl_avg(AMOS_NV_NS), fval4(4)
+   real(R_P)                        :: q_mhd_avg(AMOS_NV_MHD_GLM), q_bl_avg(AMOS_NV_NS), fval4(4), u_ref
    integer(I4P)                     :: prof, id, j, m, side, q
+   integer                          :: udat
+   logical                          :: rep
+   character(14), parameter :: PNAMES(3) = [character(14) :: 'bl_m2_suth    ', 'bl_m4_pow     ', 'mhd_tearing   ']
 
    good = .true.
+   rep  = vv_report()
+#ifdef _R_P_IS_R4P
+   rep  = .false.
+#endif
+   if (rep) call vv_open('amos-clenshaw-orders.dat', udat, 'section scheme design step h err floor')
 
    ! Verify AMOS 3-D cell_avg matches 1-D GL4 when transverse variation vanishes (Becker shock: independent of y, z;
    ! boundary layer: independent of z and locally constant in x for small dx)
@@ -429,6 +438,11 @@ contains
             call reconstruct(id, vp, vp, rp, rm)
             err(1, j) = abs(rp - exact)
             err(2, j) = abs(rm - exact)
+            if (rep) then
+               u_ref = 90.0_R_P * EPS + floor_
+               write(udat, '(A,1X,A,1X,I0,1X,I0,3(1X,ES16.8E3))') trim(PNAMES(prof)), trim(SCHEMES(id)%name), &
+                     nint(SCHEMES(id)%order), j, h, max(err(1, j), err(2, j)), u_ref
+            endif
          enddo
 
          loss = POINT_ORDER_LOSS
@@ -490,6 +504,12 @@ contains
       enddo
       call seth_linear9(vp(-4:5), vp(-4:5), rp, rm)
       err_rich = max(err_rich, abs(rp - exact), abs(rm - exact))
+      if (rep) then
+         write(udat, '(A,1X,A,1X,I0,1X,I0,3(1X,ES16.8E3))') 'gl4_t8', 'linear9_gl4', 8, j, h, &
+               max(err(1, j), err(2, j)), floor_
+         write(udat, '(A,1X,A,1X,I0,1X,I0,3(1X,ES16.8E3))') 'gl4_t8', 'linear9_rich', 9, j, h, &
+               max(abs(rp - exact), abs(rm - exact)), floor_
+      endif
    enddo
    if (err_rich > 64.0_R_P * EPS * abs(exact)) then
       print '(A,ES10.3)', '   FAIL 2-subcell Richardson GL4 exactness on T_8 for seth_linear9: ', err_rich
@@ -516,6 +536,10 @@ contains
          call reconstruct(id, vp, vp, rp, rm)
          err(1, j) = abs(rp - exact)
          err(2, j) = abs(rm - exact)
+         if (rep) then
+            write(udat, '(A,1X,A,1X,I0,1X,I0,3(1X,ES16.8E3))') 'gl4_bl', trim(SCHEMES(id)%name), 9, j, h, &
+                  max(err(1, j), err(2, j)), 90.0_R_P * EPS + floor_
+         endif
       enddo
       do side = 1_I4P, 2_I4P
          order = -1.0_R_P
@@ -534,6 +558,7 @@ contains
    enddo
    endblock
 #endif
+   if (rep) close(udat)
    endsubroutine check_amos_orders
 
    pure function amos_gl4_coord(xc, dx, q) result(xq)
@@ -607,6 +632,34 @@ contains
          good = .false.
       endif
    enddo
+   if (vv_report()) then
+      block
+      integer, parameter :: T4_REP(3)  = [14_I4P, 11_I4P, 7_I4P]
+      integer, parameter :: DES_REP(3) = [6_I4P, 5_I4P, 4_I4P]
+      integer            :: useam, it
+      real(R_P)          :: eseam
+      call vv_open('amos-weno6-seam.dat', useam, 't4 design step h err floor')
+      do it = 1_I4P, 3_I4P
+         t4 = T4_REP(it)
+         do l = 1_I4P, 4_I4P
+            h     = 0.04_R_P / (2.0_R_P ** (l - 1_I4P))
+            eseam = 0.0_R_P
+            do n_ = 0_I4P, 25_I4P
+               y0 = 0.52_R_P + 0.008_R_P * real(n_, R_P)
+               do m = 1_I4P, 6_I4P
+                  x(m) = y0 + h * (real(m, R_P) - 0.25_R_P * real(t4, R_P))
+                  u(m) = bl_obs(x(m), pb4)
+               enddo
+               got   = seth_weno6_point(u, t4)
+               eseam = max(eseam, abs(got - bl_obs(y0, pb4)))
+            enddo
+            write(useam, '(I0,1X,I0,1X,I0,3(1X,ES16.8E3))') t4, DES_REP(it), l, h, eseam, &
+                  90.0_R_P * EPS + 5.0_R_P * POINT_FLOOR * EPS
+         enddo
+      enddo
+      close(useam)
+      endblock
+   endif
 #endif
 
    ! Coarse under-resolved Becker MHD shock (h = 1.6 straddling xi = 0 in each interval jmp = 1..5):
@@ -733,5 +786,23 @@ contains
       print '(A,2ES10.3)', '   FAIL: fused_trn_seth tolerance exceeded: ', worst_trn, worst_flux
       good = .false.
    endif
+#ifndef _R_P_IS_R4P
+   if (vv_report()) then
+      block
+      integer       :: ugpu
+      character(16) :: bname
+      bname = 'host'
+#ifdef _OPENACC
+      bname = 'openacc'
+#elif defined _OPENMP
+      bname = 'openmp_target'
+#endif
+      call vv_open('amos-gpu.dat', ugpu, 'backend n_alg diff_bits worst_alg worst_state worst_flux')
+      write(ugpu, '(A,1X,I0,1X,I0,3(1X,ES16.8E3))') trim(bname), N_ALG_OUT * N_DEV, diff_bits, &
+            worst_alg, worst_trn, worst_flux
+      close(ugpu)
+      endblock
+   endif
+#endif
    endsubroutine check_amos_dual_gpu
 endprogram seth_test_amos

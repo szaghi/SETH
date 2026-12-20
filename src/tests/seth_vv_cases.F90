@@ -81,10 +81,10 @@ contains
    integer(I4P), intent(out) :: nfb(size(ids))
    integer(I4P), intent(out), optional :: nlim(size(ids))
    logical,      intent(in),  optional :: files
-   real(R_P), allocatable    :: w0(:,:), q(:,:), ex(:,:), e(:)
-   real(R_P)                 :: h, x, w(3), l1n
-   integer(I4P)              :: k, i, n, u, uc, j
-   logical                   :: pos, write_files
+   real(R_P), allocatable    :: w0(:,:), q(:,:), ex(:,:), e(:), q_prev(:), dsol(:)
+   real(R_P)                 :: h, x, w(3), l1n, dl1
+   integer(I4P)              :: k, i, n, u, uc, usol, j
+   logical                   :: pos, pos_sol, write_files
    write_files = vv_report() ; if (present(files)) write_files = write_files .and. files
    do k=1, size(ids)
       n = nmain ; h = 1._R_P/n
@@ -123,22 +123,45 @@ contains
       else
          call vv_open(name//'-l1.dat', uc, 'scheme N L1(rho) (point values against the exact solution)')
       endif
+      inquire(file=vv_dir()//'/'//name//'-solvv.dat', exist=pos_sol)
+      if (pos_sol .and. path /= PATH_SPLIT) then
+         open(newunit=usol, file=vv_dir()//'/'//name//'-solvv.dat', position='append', action='write')
+      else
+         call vv_open(name//'-solvv.dat', usol, 'scheme N h L1_exact Delta_sol_L1 floor')
+      endif
       do k=1, size(ids)
          do j=0, 4
             n = 100*2**j ; h = 1._R_P/n
             call setup(n)
             call euler_run(ids(k), path, w0, n, h, BC_TRANSMISSIVE, tend, cfl, q, pos)
             l1n = -1._R_P
+            dl1 = 0._R_P
             if (pos) then
                do i=1, n
                   e(i) = q(1,i) - ex(1,i)
                enddo
                l1n = l1_norm(e, h)
+               if (j > 0 .and. allocated(q_prev)) then
+                  allocate(dsol(n/2))
+                  do i=1, n/2
+                     dsol(i) = 0.5_R_P*(q(1, 2*i-1) + q(1, 2*i)) - q_prev(i)
+                  enddo
+                  dl1 = l1_norm(dsol, 2._R_P*h)
+                  deallocate(dsol, q_prev)
+               endif
+               if (allocated(q_prev)) deallocate(q_prev)
+               allocate(q_prev(n))
+               q_prev = q(1, 1:n)
+            else
+               if (allocated(q_prev)) deallocate(q_prev)
             endif
             write(uc, '(A,1X,I6,ES24.15)') vv_label(ids(k)), n, l1n
+            write(usol, '(A,1X,I6,4(1X,ES16.8E3))') vv_label(ids(k)), n, h, l1n, dl1, 64._R_P*epsilon(1._R_P)/h
          enddo
+         if (allocated(q_prev)) deallocate(q_prev)
       enddo
       close(uc)
+      close(usol)
    endif
    contains
       subroutine setup(nn)
